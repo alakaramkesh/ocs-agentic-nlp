@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project runtime logs & local databases
+logs/*.jsonl
+!logs/.gitkeep
+*.db
+*.sqlite
