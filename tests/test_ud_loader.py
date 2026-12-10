@@ -1,4 +1,6 @@
-﻿from tools.ud_loader import UDLoader
+﻿from pathlib import Path
+
+from tools.ud_loader import UDLoader
 
 SAMPLE_CONLLU = """# sent_id = train-1
 # text = отъче нашь
@@ -41,3 +43,24 @@ def test_test_split_excludes_zographensis_matthew_6() -> None:
     sent_ids = [s.sent_id for s in test_gold]
     assert "zog-matt_6.1" not in sent_ids
     assert sent_ids == ["train-1", "supr-101"]
+
+
+# Verify loading parallel pairs preserves source provenance, split role, and normalized text.
+def test_load_parallel_pairs_tsv(tmp_path: Path) -> None:
+    tsv_path = tmp_path / "parallel.tsv"
+    tsv_path.write_text(
+        "pair_id\tsource\ttarget\tsource_name\tis_biblical\n"
+        "p1\t  домъ   нашь  \tнаш дом\tostromir\ttrue\n",
+        encoding="utf-8",
+    )
+
+    loader = UDLoader()
+    pairs = loader.load_parallel_pairs(tsv_path, role="translation_test")
+    assert len(pairs) == 1
+    assert pairs[0].pair_id == "p1"
+    assert pairs[0].source_raw == "  домъ   нашь  "
+    assert pairs[0].source_normalized == "домъ нашь"
+    assert pairs[0].target_text == "наш дом"
+    assert pairs[0].source_name == "ostromir"
+    assert pairs[0].role == "translation_test"
+    assert pairs[0].is_biblical is True

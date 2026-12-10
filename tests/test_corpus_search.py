@@ -1,5 +1,7 @@
 ﻿from pathlib import Path
 
+import pytest
+
 from tools.corpus_search import CorpusSearch
 from tools.run_logger import RunLogger
 from tools.ud_loader import UDLoader
@@ -50,3 +52,17 @@ def test_pattern_mining_helpers() -> None:
 
     suffix_counts = searcher.count_suffixes(suffix_len=3)
     assert suffix_counts["омь"] == 2
+
+
+# Verify invalid match_mode or non-positive lengths raise ValueError.
+def test_invalid_search_parameters_raise() -> None:
+    loader = UDLoader()
+    agent_sents = loader.to_agent_view(loader.parse_conllu(SAMPLE_TEXT, split="train"))
+    searcher = CorpusSearch(agent_sents)
+
+    with pytest.raises(ValueError):
+        searcher.search("дом", match_mode="invalid")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        searcher.group_by_prefix(prefix_len=0)
+    with pytest.raises(ValueError):
+        searcher.count_suffixes(suffix_len=0)

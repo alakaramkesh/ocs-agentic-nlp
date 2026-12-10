@@ -1,5 +1,6 @@
 ﻿import re
 from pathlib import Path
+
 from tools.run_logger import RunLogger
 
 
@@ -16,7 +17,7 @@ def test_run_id_format_and_increment(tmp_path: Path) -> None:
     assert logger2.run_id.endswith("-02")
 
 
-# Verify tool calls, hypotheses, artefact changes, and run summaries are written to JSONL.
+# Verify tool calls, model calls, hypotheses, artefact changes, and summaries are written to JSONL.
 def test_logging_events_and_track_tool(tmp_path: Path) -> None:
     logger = RunLogger(run_id="run-2026-12-09-01", logs_dir=tmp_path)
     logger.log_run_start({"model": "gpt-5", "prompt_version": "v1"})
@@ -24,6 +25,14 @@ def test_logging_events_and_track_tool(tmp_path: Path) -> None:
     with logger.track_tool("corpus_search", {"query": "омь"}, cost_usd=0.001) as ctx:
         ctx["output"] = ["градомь", "домомь"]
 
+    logger.log_model_call(
+        model="gpt-5",
+        provider="openai",
+        duration_ms=420.0,
+        prompt_tokens=150,
+        completion_tokens=45,
+        cost_usd=0.004,
+    )
     logger.log_hypothesis(
         hypothesis="-омь marks instrumental singular",
         status="accepted",
@@ -36,15 +45,17 @@ def test_logging_events_and_track_tool(tmp_path: Path) -> None:
         action="insert",
         cost_usd=0.002,
     )
-    logger.log_run_end(status="completed", total_duration_ms=125.5, total_cost_usd=0.003)
+    logger.log_run_end(status="completed", total_duration_ms=545.5, total_cost_usd=0.007)
 
     events = logger.read_events()
     assert [e["event_type"] for e in events] == [
         "run_start",
         "tool_call",
+        "model_call",
         "hypothesis",
         "artefact_change",
         "run_end",
     ]
     assert events[1]["output"] == ["градомь", "домомь"]
     assert events[1]["duration_ms"] >= 0.0
+    assert events[2]["prompt_tokens"] == 150

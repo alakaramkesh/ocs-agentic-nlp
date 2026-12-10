@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import multiprocessing
+import re
 import time
+from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -39,15 +41,22 @@ def _worker_exec(
     conn: multiprocessing.connection.Connection,
 ) -> None:
     try:
+        builtins_obj = __builtins__
+        raw_builtins = (
+            builtins_obj if isinstance(builtins_obj, dict) else builtins_obj.__dict__
+        )
         safe_builtins = {
             name: val
-            for name, val in __builtins__.items()  # type: ignore[attr-defined]
+            for name, val in raw_builtins.items()
             if name not in _BLOCKED_BUILTINS
         }
         sandbox_globals: dict[str, Any] = {
             "__builtins__": safe_builtins,
             "data": context_data,
             "result": None,
+            "re": re,
+            "Counter": Counter,
+            "defaultdict": defaultdict,
         }
         exec(code, sandbox_globals, sandbox_globals)
         conn.send({"ok": True, "result": sandbox_globals.get("result"), "error": None})
@@ -60,12 +69,14 @@ def _worker_exec(
 class CodeSandbox:
     """Sandboxed runner with timeout and restricted builtins for agent test scripts."""
 
-    # Initialize the sandbox with a timeout in seconds and an optional run logger.
+    # Initialize the sandbox with a positive timeout in seconds and an optional run logger.
     def __init__(
         self,
         timeout_seconds: float = 2.0,
         logger: RunLogger | None = None,
     ) -> None:
+        if timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive")
         self.timeout_seconds = timeout_seconds
         self.logger = logger
 
@@ -90,8 +101,9 @@ class CodeSandbox:
     # Spawn a child process to enforce timeout and isolate execution state.
     def _execute_isolated(self, code: str, context_data: dict[str, Any]) -> SandboxResult:
         start = time.perf_counter()
-        parent_conn, child_conn = multiprocessing.Pipe(duplex=False)
-        proc = multiprocessing.Process(
+        ctx = multiprocessing.get_context("spawn")
+        parent_conn, child_conn = ctx.Pipe(duplex=False)
+        proc = ctx.Process(
             target=_worker_exec,
             args=(code, context_data, child_conn),
         )

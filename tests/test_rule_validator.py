@@ -1,5 +1,7 @@
 ﻿from pathlib import Path
 
+import pytest
+
 from tools.rule_validator import RuleValidator
 from tools.run_logger import RunLogger
 from tools.ud_loader import UDLoader
@@ -31,7 +33,9 @@ def lemmatize_rule(form: str) -> str:
     assert report.total_tokens == 3
     assert report.unique_forms == 3
     assert report.transformed_forms_count == 2
+    assert report.transformed_tokens_count == 2
     assert report.coverage_ratio == round(2 / 3, 4)
+    assert report.token_coverage_ratio == round(2 / 3, 4)
     assert len(report.sample_transformations) == 2
     assert len(report.errors) == 0
     assert len(logger.read_events()) == 1
@@ -51,3 +55,13 @@ def test_rule_validator_captures_runtime_errors() -> None:
     report = validator.validate_rule("faulty_test", faulty_rule, agent_sents)
     assert len(report.errors) == 1
     assert report.errors[0]["form"] == "домомь"
+
+
+# Verify negative limits raise ValueError.
+def test_negative_limits_raise() -> None:
+    loader = UDLoader()
+    agent_sents = loader.to_agent_view(loader.parse_conllu(SAMPLE_TEXT, split="train"))
+    validator = RuleValidator()
+
+    with pytest.raises(ValueError):
+        validator.validate_rule("bad_limit", lambda w: w, agent_sents, sample_limit=-1)
