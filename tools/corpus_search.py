@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
-from typing import Iterable
+from typing import Iterable, Literal
 
 from tools.run_logger import RunLogger
 from tools.ud_loader import AgentSentence
+
+MatchMode = Literal["exact", "prefix", "suffix", "contains"]
+VALID_MATCH_MODES: set[str] = {"exact", "prefix", "suffix", "contains"}
 
 
 @dataclass(frozen=True)
@@ -38,10 +41,15 @@ class CorpusSearch:
     def search(
         self,
         query: str,
-        match_mode: str = "contains",
+        match_mode: MatchMode = "contains",
         use_normalized: bool = True,
         limit: int = 100,
     ) -> list[CorpusMatch]:
+        if match_mode not in VALID_MATCH_MODES:
+            raise ValueError(f"Unsupported match_mode: {match_mode}")
+        if limit <= 0:
+            raise ValueError("limit must be a positive integer")
+
         inputs = {
             "query": query,
             "match_mode": match_mode,
@@ -113,7 +121,12 @@ class CorpusSearch:
         return sorted(found)
 
     # Group distinct word forms that share a common prefix of length prefix_len.
-    def group_by_prefix(self, prefix_len: int = 3, use_normalized: bool = True) -> dict[str, list[str]]:
+    def group_by_prefix(
+        self, prefix_len: int = 3, use_normalized: bool = True
+    ) -> dict[str, list[str]]:
+        if prefix_len <= 0:
+            raise ValueError("prefix_len must be a positive integer")
+
         inputs = {"prefix_len": prefix_len, "use_normalized": use_normalized}
         if self.logger:
             with self.logger.track_tool("group_by_prefix", inputs) as ctx:
@@ -128,12 +141,15 @@ class CorpusSearch:
         for sent in self.sentences:
             for tok in sent.tokens:
                 word = tok.normalized_form if use_normalized else tok.form
-                if prefix_len > 0 and len(word) >= prefix_len:
+                if len(word) >= prefix_len:
                     groups[word[:prefix_len]].add(word)
         return {k: sorted(v) for k, v in sorted(groups.items())}
 
     # Count frequencies of trailing substrings of length suffix_len across the corpus.
     def count_suffixes(self, suffix_len: int = 2, use_normalized: bool = True) -> dict[str, int]:
+        if suffix_len <= 0:
+            raise ValueError("suffix_len must be a positive integer")
+
         inputs = {"suffix_len": suffix_len, "use_normalized": use_normalized}
         if self.logger:
             with self.logger.track_tool("count_suffixes", inputs) as ctx:
@@ -148,6 +164,6 @@ class CorpusSearch:
         for sent in self.sentences:
             for tok in sent.tokens:
                 word = tok.normalized_form if use_normalized else tok.form
-                if suffix_len > 0 and len(word) >= suffix_len:
+                if len(word) >= suffix_len:
                     counts[word[-suffix_len:]] += 1
         return dict(counts.most_common())
