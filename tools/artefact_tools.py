@@ -26,6 +26,15 @@ class ArtefactTools:
             return self.logger.run_id
         return ""
 
+    # Determine whether an artefact ID already exists in the given table.
+    def _exists(self, table: str, id_col: str, item_id: str | None) -> bool:
+        if not item_id:
+            return False
+        row = self.store.conn.execute(
+            f"SELECT 1 FROM {table} WHERE {id_col} = ?", (item_id,)
+        ).fetchone()
+        return row is not None
+
     # Insert or update a lexicon entry and log the change if a logger is attached.
     def add_or_update_lexicon(
         self,
@@ -46,11 +55,13 @@ class ArtefactTools:
             "lemma": lemma,
             "lemma_id": lemma_id,
             "upos": upos,
+            "feats": feats,
             "confidence": confidence,
         }
 
         # Execute the lexicon upsert inside the underlying store.
         def _exec() -> dict[str, Any]:
+            action = "update" if self._exists("lexicon", "lemma_id", lemma_id) else "insert"
             saved_id = self.store.upsert_lexicon_entry(
                 lemma=lemma,
                 lemma_id=lemma_id,
@@ -64,13 +75,19 @@ class ArtefactTools:
                 evidence_ids=evidence_ids,
                 run_id=resolved_run_id,
             )
-            action = "update" if lemma_id else "insert"
             if self.logger:
                 self.logger.log_artefact_change(
                     artefact_type="lexicon",
                     artefact_id=saved_id,
                     action=action,
-                    details={"lemma": lemma, "upos": upos, "confidence": confidence},
+                    details={
+                        "lemma": lemma,
+                        "upos": upos,
+                        "feats": feats,
+                        "meaning_ru": meaning_ru,
+                        "meaning_en": meaning_en,
+                        "confidence": confidence,
+                    },
                 )
             return {"lemma_id": saved_id, "action": action}
 
@@ -123,11 +140,13 @@ class ArtefactTools:
             "ending": ending,
             "ending_id": ending_id,
             "upos": upos,
+            "feats": feats,
             "confidence": confidence,
         }
 
         # Execute the ending upsert inside the underlying store.
         def _exec() -> dict[str, Any]:
+            action = "update" if self._exists("endings", "ending_id", ending_id) else "insert"
             saved_id = self.store.upsert_ending(
                 ending=ending,
                 ending_id=ending_id,
@@ -139,13 +158,17 @@ class ArtefactTools:
                 confidence=confidence,
                 run_id=resolved_run_id,
             )
-            action = "update" if ending_id else "insert"
             if self.logger:
                 self.logger.log_artefact_change(
                     artefact_type="ending",
                     artefact_id=saved_id,
                     action=action,
-                    details={"ending": ending, "upos": upos, "confidence": confidence},
+                    details={
+                        "ending": ending,
+                        "upos": upos,
+                        "feats": feats,
+                        "confidence": confidence,
+                    },
                 )
             return {"ending_id": saved_id, "action": action}
 
@@ -155,6 +178,33 @@ class ArtefactTools:
                 ctx["output"] = res
                 return res
         return _exec()
+
+    # Fetch a single morphological ending entry by its ID.
+    def get_ending(self, ending_id: str) -> dict[str, Any] | None:
+        inputs = {"ending_id": ending_id}
+        if self.logger:
+            with self.logger.track_tool("get_ending", inputs) as ctx:
+                entry = self.store.get_ending(ending_id)
+                ctx["output"] = entry
+                return entry
+        return self.store.get_ending(ending_id)
+
+    # Search morphological endings by ending text, UPOS tag, or features.
+    def search_endings(
+        self,
+        ending_query: str | None = None,
+        upos: str | None = None,
+        feats: str | None = None,
+    ) -> list[dict[str, Any]]:
+        inputs = {"ending_query": ending_query, "upos": upos, "feats": feats}
+        if self.logger:
+            with self.logger.track_tool("search_endings", inputs) as ctx:
+                entries = self.store.search_endings(
+                    ending_query=ending_query, upos=upos, feats=feats
+                )
+                ctx["output"] = entries
+                return entries
+        return self.store.search_endings(ending_query=ending_query, upos=upos, feats=feats)
 
     # Insert or update a candidate rule entry and log the change.
     def add_or_update_rule(
@@ -176,6 +226,7 @@ class ArtefactTools:
 
         # Execute the rule upsert inside the underlying store.
         def _exec() -> dict[str, Any]:
+            action = "update" if self._exists("rules", "rule_id", rule_id) else "insert"
             saved_id = self.store.upsert_rule(
                 name=name,
                 rule_id=rule_id,
@@ -185,7 +236,6 @@ class ArtefactTools:
                 evidence_ids=evidence_ids,
                 run_id=resolved_run_id,
             )
-            action = "update" if rule_id else "insert"
             if self.logger:
                 self.logger.log_artefact_change(
                     artefact_type="rule",
@@ -201,6 +251,16 @@ class ArtefactTools:
                 ctx["output"] = res
                 return res
         return _exec()
+
+    # Fetch a single candidate rule entry by its ID.
+    def get_rule(self, rule_id: str) -> dict[str, Any] | None:
+        inputs = {"rule_id": rule_id}
+        if self.logger:
+            with self.logger.track_tool("get_rule", inputs) as ctx:
+                entry = self.store.get_rule(rule_id)
+                ctx["output"] = entry
+                return entry
+        return self.store.get_rule(rule_id)
 
     # Retrieve version history entries, optionally filtered by a specific artefact ID.
     def get_artefact_history(self, artefact_id: str | None = None) -> list[dict[str, Any]]:

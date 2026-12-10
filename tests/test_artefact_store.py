@@ -1,4 +1,5 @@
 ﻿from pathlib import Path
+
 from tools.artefact_store import ArtefactStore
 
 
@@ -19,7 +20,7 @@ def test_lexicon_upsert_search_and_history(tmp_path: Path) -> None:
         )
         assert lid == "L00001"
 
-        # Update lemma spelling while keeping the same ID.
+        # Update lemma entry while keeping the same ID.
         store.upsert_lexicon_entry(
             lemma="отьць",
             lemma_id=lid,
@@ -50,7 +51,7 @@ def test_lexicon_upsert_search_and_history(tmp_path: Path) -> None:
         store.close()
 
 
-# Verify adding endings and rules generates sequential IDs and history entries.
+# Verify adding, fetching, and searching endings and rules with sequential IDs and history.
 def test_endings_and_rules_store(tmp_path: Path) -> None:
     store = ArtefactStore(db_path=tmp_path / "test_artefacts.db")
     try:
@@ -73,6 +74,9 @@ def test_endings_and_rules_store(tmp_path: Path) -> None:
         )
         assert eid == "E00001"
         assert rid == "R00001"
+        assert store.get_ending(eid)["ending"] == "-омь"
+        assert len(store.search_endings(upos="NOUN", feats="Ins")) == 1
+        assert store.get_rule(rid)["name"] == "strip_ins_sg_om"
         assert len(store.get_history()) == 2
     finally:
         store.close()

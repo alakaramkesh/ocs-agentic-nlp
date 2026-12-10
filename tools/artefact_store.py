@@ -139,6 +139,34 @@ class ArtefactStore:
             "updated_at": row["updated_at"],
         }
 
+    # Convert a database ending row into a clean Python dictionary.
+    @staticmethod
+    def _row_to_ending_dict(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "ending_id": row["ending_id"],
+            "ending": row["ending"],
+            "upos": row["upos"],
+            "lemma_class": row["lemma_class"],
+            "feats": row["feats"],
+            "examples": json.loads(row["examples_json"]),
+            "evidence_ids": json.loads(row["evidence_ids_json"]),
+            "confidence": row["confidence"],
+            "updated_at": row["updated_at"],
+        }
+
+    # Convert a database rule row into a clean Python dictionary.
+    @staticmethod
+    def _row_to_rule_dict(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "rule_id": row["rule_id"],
+            "name": row["name"],
+            "description": row["description"],
+            "code_or_spec": row["code_or_spec"],
+            "confidence": row["confidence"],
+            "evidence_ids": json.loads(row["evidence_ids_json"]),
+            "updated_at": row["updated_at"],
+        }
+
     # Insert a new lexicon entry or update an existing one while keeping its stable ID.
     def upsert_lexicon_entry(
         self,
@@ -228,7 +256,9 @@ class ArtefactStore:
         return self._row_to_lexicon_dict(row) if row else None
 
     # Search lexicon entries by matching lemma text or part-of-speech tag.
-    def search_lexicon(self, lemma_query: str | None = None, upos: str | None = None) -> list[dict[str, Any]]:
+    def search_lexicon(
+        self, lemma_query: str | None = None, upos: str | None = None
+    ) -> list[dict[str, Any]]:
         sql = "SELECT * FROM lexicon WHERE 1=1"
         params: list[Any] = []
         if lemma_query:
@@ -314,6 +344,33 @@ class ArtefactStore:
             )
         return ending_id
 
+    # Retrieve a single ending entry by its ID, or None if not found.
+    def get_ending(self, ending_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("SELECT * FROM endings WHERE ending_id = ?", (ending_id,)).fetchone()
+        return self._row_to_ending_dict(row) if row else None
+
+    # Search endings by ending text, UPOS tag, or grammatical features.
+    def search_endings(
+        self,
+        ending_query: str | None = None,
+        upos: str | None = None,
+        feats: str | None = None,
+    ) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM endings WHERE 1=1"
+        params: list[Any] = []
+        if ending_query:
+            sql += " AND ending LIKE ?"
+            params.append(f"%{ending_query}%")
+        if upos:
+            sql += " AND upos = ?"
+            params.append(upos)
+        if feats:
+            sql += " AND feats LIKE ?"
+            params.append(f"%{feats}%")
+        sql += " ORDER BY ending_id ASC"
+        rows = self.conn.execute(sql, params).fetchall()
+        return [self._row_to_ending_dict(r) for r in rows]
+
     # Insert a new rule entry or update an existing one with a stable ID.
     def upsert_rule(
         self,
@@ -377,6 +434,11 @@ class ArtefactStore:
                 run_id=run_id,
             )
         return rule_id
+
+    # Retrieve a single rule entry by its ID, or None if not found.
+    def get_rule(self, rule_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("SELECT * FROM rules WHERE rule_id = ?", (rule_id,)).fetchone()
+        return self._row_to_rule_dict(row) if row else None
 
     # Return version history records, optionally filtered by artefact ID.
     def get_history(self, artefact_id: str | None = None) -> list[dict[str, Any]]:

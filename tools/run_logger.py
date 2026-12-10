@@ -9,7 +9,7 @@ from typing import Any, Iterator
 
 
 class RunLogger:
-    """Structured JSONL logger for agent runs, tool calls, hypotheses, and costs."""
+    """Structured JSONL logger for agent runs, tool calls, model calls, hypotheses, and costs."""
 
     # Initialize the logger with a run ID (generated if omitted) and log directory.
     def __init__(
@@ -71,6 +71,30 @@ class RunLogger:
                 "inputs": inputs,
                 "output": output,
                 "duration_ms": round(duration_ms, 3),
+                "cost_usd": cost_usd,
+                "error": error,
+            },
+        )
+
+    # Log an LLM API or local endpoint call with token counts, latency, and cost.
+    def log_model_call(
+        self,
+        model: str,
+        provider: str,
+        duration_ms: float,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        cost_usd: float = 0.0,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        return self._append_event(
+            "model_call",
+            {
+                "model": model,
+                "provider": provider,
+                "duration_ms": round(duration_ms, 3),
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
                 "cost_usd": cost_usd,
                 "error": error,
             },
