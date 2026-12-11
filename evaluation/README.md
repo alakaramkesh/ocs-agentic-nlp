@@ -18,7 +18,31 @@ Options:
 | `--bootstrap 1000` | Add 95% confidence intervals for the main scores (resampling whole sentences, fixed seed) |
 | `--out results/my_run.json` | Save every number as JSON, for the iteration log and the paper's tables |
 
-Tests: `python -m pytest tests/test_score.py -v`
+Tests: `python -m pytest tests/test_score.py tests/test_samples.py -v`
+
+## Fixed samples
+
+Every model and every agent iteration is scored on the same sentences (protocol, section 6):
+
+| File | Sentences | Words | Biblical / non-biblical words | Used for |
+|---|---|---|---|---|
+| `samples/dev_300.txt` | 300 | 2,593 | 1,575 / 1,018 | Scoring after each iteration |
+| `samples/test_500.txt` | 500 | 4,675 | 2,384 / 2,291 | Baselines (once) and the final run (once) |
+
+Both are stratified by manuscript (each manuscript keeps its share of the split), with seed 42; test leaves out Codex Zographensis, Matthew 6. The ID lists are committed, so everyone uses the same sentences. To check they are reproducible from the UD files, or to remake them:
+
+```
+python -m evaluation.make_samples --check
+python -m evaluation.make_samples
+```
+
+Score a run on the dev sample:
+
+```
+python evaluation/score.py --gold data/raw/ud/cu_proiel-ud-dev.conllu --pred runs/my_run.jsonl --ids evaluation/samples/dev_300.txt
+```
+
+Only send the model the sentences in the sample: predictions for other sentences are ignored (the report counts them).
 
 ## Prediction format
 
@@ -73,7 +97,7 @@ The rules are the `LETTER_MAP` and `DROP_CHARS` settings at the top of `score.py
 
 ## Reference point
 
-A "copy the word" baseline (lemma = the word itself, UPOS always NOUN, no features) on the full dev set scores 34.2% normalized lemma accuracy, 22.7% strict, 20.8% UPOS and 25.7% all-features-correct. Any real model should beat this.
+A "copy the word" baseline (lemma = the word itself, UPOS always NOUN, no features) on the full dev set scores 34.2% normalized lemma accuracy, 22.7% strict, 20.8% UPOS and 25.7% all-features-correct. On the 300-sentence dev sample it scores 34.0%, 22.6%, 20.2% and 26.6%, so the sample behaves like the full dev set. Any real model should beat this.
 
 ## Using it from Python
 
