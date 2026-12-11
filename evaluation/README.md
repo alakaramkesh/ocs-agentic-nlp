@@ -18,7 +18,57 @@ Options:
 | `--bootstrap 1000` | Add 95% confidence intervals for the main scores (resampling whole sentences, fixed seed) |
 | `--out results/my_run.json` | Save every number as JSON, for the iteration log and the paper's tables |
 
-Tests: `python -m pytest tests/test_score.py -v`
+Tests: `python -m pytest tests/test_score.py tests/test_samples.py -v`
+
+## Fixed samples
+
+Every model and every agent iteration is scored on the same sentences (protocol, section 6):
+
+| File | Sentences | Words | Biblical / non-biblical words | Used for |
+|---|---|---|---|---|
+| `samples/dev_300.txt` | 300 | 2,593 | 1,575 / 1,018 | Scoring after each iteration |
+| `samples/test_500.txt` | 500 | 4,675 | 2,384 / 2,291 | Baselines (once) and the final run (once) |
+
+Both are stratified by manuscript (each manuscript keeps its share of the split), with seed 42; test leaves out Codex Zographensis, Matthew 6. The ID lists are committed, so everyone uses the same sentences. To check they are reproducible from the UD files, or to remake them:
+
+```
+python -m evaluation.make_samples --check
+python -m evaluation.make_samples
+```
+
+Score a run on the dev sample:
+
+```
+python evaluation/score.py --gold data/raw/ud/cu_proiel-ud-dev.conllu --pred runs/my_run.jsonl --ids evaluation/samples/dev_300.txt
+```
+
+Only send the model the sentences in the sample: predictions for other sentences are ignored (the report counts them).
+
+## Baselines: a model alone, without the agent
+
+`run_baseline.py` gives a model each sample sentence (already split into words), saves its lemma, UPOS and FEATS answers, and scores them. It uses Ollama's own API (`http://localhost:11434/api/chat`), so Qwen3's thinking can be switched on or off, through Ala's `UnifiedModelClient` and `RunLogger`. The Ollama app must be open.
+
+```
+python -m evaluation.run_baseline --limit 20 --think off     # quick test: 20 dev sentences spread over the sample
+python -m evaluation.run_baseline --shots 0                  # zero-shot, all 300 dev sentences
+python -m evaluation.run_baseline --shots 5                  # few-shot: 5 fixed training sentences as examples
+python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run that stopped
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--model` | `qwen3:8b` | Ollama model |
+| `--think on/off` | `off` | Qwen3 thinking. With thinking, temperature 0.6, top_p 0.95, top_k 20 (Qwen's advice); without, temperature 0 |
+| `--shots N` | `0` | Few-shot examples: N training sentences of 5–10 words, spread over the manuscripts, fixed by seed 42 |
+| `--limit N` | all | Only N sentences, spread over the sample |
+| `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
+| `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
+
+Each run writes `results/<run ID>/`: `config.json` (every setting, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (raw answers, thinking, tokens, seconds per sentence), `scores.json` and `report.txt`. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
+
+Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
+
+Tests: `python -m unittest tests.test_run_baseline -v` (a fake model, no Ollama needed).
 
 ## Prediction format
 
@@ -73,7 +123,7 @@ The rules are the `LETTER_MAP` and `DROP_CHARS` settings at the top of `score.py
 
 ## Reference point
 
-A "copy the word" baseline (lemma = the word itself, UPOS always NOUN, no features) on the full dev set scores 34.2% normalized lemma accuracy, 22.7% strict, 20.8% UPOS and 25.7% all-features-correct. Any real model should beat this.
+A "copy the word" baseline (lemma = the word itself, UPOS always NOUN, no features) on the full dev set scores 34.2% normalized lemma accuracy, 22.7% strict, 20.8% UPOS and 25.7% all-features-correct. On the 300-sentence dev sample it scores 34.0%, 22.6%, 20.2% and 26.6%, so the sample behaves like the full dev set. Any real model should beat this.
 
 ## Using it from Python
 
