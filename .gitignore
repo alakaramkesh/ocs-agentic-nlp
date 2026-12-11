@@ -231,3 +231,5 @@ logs/*.jsonl
 
 # UD treebank files: fetched with data/download_ud.py, not stored in git
 data/raw/ud/*.conllu
+data/raw/
+data/raw/
