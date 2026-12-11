@@ -44,6 +44,32 @@ python evaluation/score.py --gold data/raw/ud/cu_proiel-ud-dev.conllu --pred run
 
 Only send the model the sentences in the sample: predictions for other sentences are ignored (the report counts them).
 
+## Baselines: a model alone, without the agent
+
+`run_baseline.py` gives a model each sample sentence (already split into words), saves its lemma, UPOS and FEATS answers, and scores them. It uses Ollama's own API (`http://localhost:11434/api/chat`), so Qwen3's thinking can be switched on or off, through Ala's `UnifiedModelClient` and `RunLogger`. The Ollama app must be open.
+
+```
+python -m evaluation.run_baseline --limit 20 --think off     # quick test: 20 dev sentences spread over the sample
+python -m evaluation.run_baseline --shots 0                  # zero-shot, all 300 dev sentences
+python -m evaluation.run_baseline --shots 5                  # few-shot: 5 fixed training sentences as examples
+python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run that stopped
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--model` | `qwen3:8b` | Ollama model |
+| `--think on/off` | `off` | Qwen3 thinking. With thinking, temperature 0.6, top_p 0.95, top_k 20 (Qwen's advice); without, temperature 0 |
+| `--shots N` | `0` | Few-shot examples: N training sentences of 5–10 words, spread over the manuscripts, fixed by seed 42 |
+| `--limit N` | all | Only N sentences, spread over the sample |
+| `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
+| `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
+
+Each run writes `results/<run ID>/`: `config.json` (every setting, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (raw answers, thinking, tokens, seconds per sentence), `scores.json` and `report.txt`. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
+
+Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
+
+Tests: `python -m unittest tests.test_run_baseline -v` (a fake model, no Ollama needed).
+
 ## Prediction format
 
 JSON Lines, one sentence per line, with the words in the same order as in UD:

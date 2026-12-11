@@ -1,0 +1,466 @@
+"""Run a model directly on the fixed samples, without the agent: the lemma/tag baselines.
+
+The model gets each sentence already split into words and must answer with a lemma,
+a part-of-speech tag (UPOS) and features (FEATS) for every word, as JSON. Answers are
+saved, then scored against the hidden UD gold with evaluation/score.py.
+
+Quick test on your Mac (Ollama must be open):
+
+    python -m evaluation.run_baseline --limit 20 --think off
+    python -m evaluation.run_baseline --limit 20 --think on
+
+Full runs on the 300 dev sentences, zero-shot then few-shot:
+
+    python -m evaluation.run_baseline --shots 0
+    python -m evaluation.run_baseline --shots 5
+
+Each run gets an ID (run-YYYY-MM-DD-NN) and a folder results/<run ID>/ with:
+    config.json        every setting, so the run can be repeated
+    predictions.jsonl  the model's answers, in the format score.py reads
+    raw.jsonl          raw model outputs, thinking, tokens and time per sentence
+    scores.json        all scores, report.txt the same as a table
+If a run stops halfway (laptop asleep, Ctrl+C), continue it with --resume <run ID>.
+
+Protocol rules applied here (S-2, sections 1, 5 and 6): the model only sees the words;
+few-shot examples come from the training set only, are fixed and logged; an invalid
+answer is retried once, then the sentence counts as wrong; nothing is dropped.
+The test sample is scored only twice in the whole project, so --split test also
+needs --confirm-test.
+"""
+
+import argparse
+import json
+import random
+import sys
+import time
+import urllib.error
+import urllib.request
+from contextlib import redirect_stdout
+from datetime import datetime, timezone
+from io import StringIO
+from pathlib import Path
+
+if __package__ in (None, ""):  # allow `python evaluation/run_baseline.py`
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from evaluation import score as sc  # noqa: E402
+from evaluation.make_samples import allocate, manuscript_of  # noqa: E402
+from tools.model_client import UnifiedModelClient  # noqa: E402
+from tools.run_logger import RunLogger  # noqa: E402
+
+REPO = Path(__file__).resolve().parent.parent
+UD_DIR = REPO / "data" / "raw" / "ud"
+SAMPLES_DIR = REPO / "evaluation" / "samples"
+RESULTS_DIR = REPO / "results"
+LOGS_DIR = REPO / "logs"
+
+PROMPT_VERSION = "v1"
+SEED = 42
+FEWSHOT_SEED = 42
+SAMPLE_FILES = {"dev": "dev_300.txt", "test": "test_500.txt"}
+
+# Tags and features used in the UD training set (see evaluation/README.md).
+UPOS_TAGS = ["ADJ", "ADP", "ADV", "AUX", "CCONJ", "DET", "INTJ", "NOUN", "NUM",
+             "PRON", "PROPN", "SCONJ", "VERB", "X"]
+FEATURE_VALUES = {
+    "Aspect": "Imp, Perf", "Case": "Acc, Dat, Gen, Ins, Loc, Nom, Voc", "Degree": "Cmp, Pos, Sup",
+    "Gender": "Fem, Masc, Neut", "Mood": "Imp, Ind, Sub", "Number": "Dual, Plur, Sing",
+    "Person": "1, 2, 3", "Polarity": "Neg", "Poss": "Yes", "PronType": "Int, Prs, Rcp, Rel",
+    "Reflex": "Yes", "Tense": "Fut, Past, Pres", "Variant": "Short",
+    "VerbForm": "Fin, Inf, Part, PartRes, Sup", "Voice": "Act, Pass",
+}
+
+# ---------------------------------------------------------------------------
+# Prompt (version v1). Change PROMPT_VERSION whenever you change any text here.
+# ---------------------------------------------------------------------------
+SYSTEM_PROMPT = (
+    "You are an expert in Old Church Slavonic and in Universal Dependencies (UD) annotation. "
+    "You annotate every word of a sentence with its lemma, part of speech and morphological "
+    "features, following the conventions of the UD Old Church Slavonic PROIEL treebank. "
+    "You answer with JSON only."
+)
+
+INSTRUCTIONS = """Annotate every word of the Old Church Slavonic sentence below.
+
+For each word give:
+- "lemma": its dictionary form (nouns: nominative singular; verbs, including participles: infinitive), in lowercase, without titla or other diacritics.
+- "upos": one UD part-of-speech tag from: {upos}.
+- "feats": its UD features as Name=Value pairs joined by "|", names in alphabetical order, or "_" if it has none. Possible features: {feats}.
+
+Answer with one JSON object of this form, with exactly one entry per word, in the same order:
+{{"words": [{{"id": 1, "form": "...", "lemma": "...", "upos": "...", "feats": "..."}}, ...]}}"""
+
+
+def feats_to_string(feats):
+    return "|".join(f"{k}={v}" for k, v in sorted(feats.items())) or "_"
+
+
+def numbered(forms):
+    return "\n".join(f"{i}. {form}" for i, form in enumerate(forms, 1))
+
+
+def gold_answer(sentence):
+    """The JSON answer for a training sentence, used in few-shot examples."""
+    words = [{"id": i, "form": w["form"], "lemma": w["lemma"], "upos": w["upos"],
+              "feats": feats_to_string(w["feats"])} for i, w in enumerate(sentence["words"], 1)]
+    return json.dumps({"words": words}, ensure_ascii=False)
+
+
+def build_prompt(forms, examples=(), feedback=None):
+    """examples: list of training sentences (gold); feedback: (previous answer, what was wrong)."""
+    parts = [INSTRUCTIONS.format(
+        upos=", ".join(UPOS_TAGS),
+        feats="; ".join(f"{name}={vals}" for name, vals in FEATURE_VALUES.items()))]
+    if examples:
+        parts.append("Annotated examples:")
+        for i, ex in enumerate(examples, 1):
+            ex_forms = [w["form"] for w in ex["words"]]
+            parts.append(f"Example {i} ({len(ex_forms)} words):\n{numbered(ex_forms)}\n"
+                         f"Answer:\n{gold_answer(ex)}")
+    parts.append(f"Sentence ({len(forms)} words):\n{numbered(forms)}")
+    if feedback:
+        previous, problem = feedback
+        parts.append(f"Your previous answer could not be used ({problem}):\n{previous[:3000]}\n\n"
+                     f"Answer again, with exactly {len(forms)} entries.")
+    else:
+        parts.append("Answer:")
+    return "\n\n".join(parts)
+
+
+def answer_schema(n_words):
+    """JSON schema for structured output: exactly n_words entries, valid UPOS tags."""
+    item = {"type": "object",
+            "properties": {"id": {"type": "integer"}, "form": {"type": "string"},
+                           "lemma": {"type": "string"},
+                           "upos": {"type": "string", "enum": UPOS_TAGS},
+                           "feats": {"type": "string"}},
+            "required": ["id", "form", "lemma", "upos", "feats"]}
+    return {"type": "object",
+            "properties": {"words": {"type": "array", "items": item,
+                                     "minItems": n_words, "maxItems": n_words}},
+            "required": ["words"]}
+
+
+# ---------------------------------------------------------------------------
+# Reading the model's answer
+# ---------------------------------------------------------------------------
+def extract_json(text):
+    """First JSON object or list in the text (ignores <think> blocks and text around it)."""
+    text = text or ""
+    if "</think>" in text:
+        text = text.split("</think>", 1)[1]
+    decoder = json.JSONDecoder()
+    for i, ch in enumerate(text):
+        if ch in "{[":
+            try:
+                return decoder.raw_decode(text[i:])[0]
+            except json.JSONDecodeError:
+                continue
+    raise ValueError("no JSON found in the answer")
+
+
+def parse_answer(text, n_words):
+    """-> list of n_words {lemma, upos, feats} dicts. Raises ValueError saying what is wrong."""
+    data = extract_json(text)
+    if isinstance(data, dict):
+        data = data.get("words")
+    if not isinstance(data, list):
+        raise ValueError('the JSON has no "words" list')
+    if len(data) != n_words:
+        raise ValueError(f"expected {n_words} entries, got {len(data)}")
+    words = []
+    for i, entry in enumerate(data, 1):
+        if not isinstance(entry, dict) or not isinstance(entry.get("lemma"), str) \
+                or not isinstance(entry.get("upos"), str):
+            raise ValueError(f"entry {i} has no lemma or upos")
+        feats = entry.get("feats")
+        if not (feats is None or isinstance(feats, (str, dict))):
+            raise ValueError(f"entry {i} has unreadable feats")
+        words.append({"lemma": entry["lemma"], "upos": entry["upos"], "feats": feats or "_"})
+    return words
+
+
+# ---------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------
+def pick_examples(train, k, seed=FEWSHOT_SEED):
+    """k fixed training sentences of 5-10 words, spread over the manuscripts in proportion
+    to the training set (like the samples). Same train file + seed = same examples."""
+    if k == 0:
+        return []
+    groups = {}
+    for sid, s in train.items():
+        if 5 <= len(s["words"]) <= 10 and all(sc.gold_lemma_is_scorable(w["lemma"]) for w in s["words"]):
+            groups.setdefault(manuscript_of(s["source"]), []).append(sid)
+    counts = allocate({g: len(ids) for g, ids in groups.items()}, k)
+    rng = random.Random(seed)
+    chosen = set()
+    for g in sorted(groups):
+        chosen.update(rng.sample(groups[g], counts[g]))
+    return [sid for sid in train if sid in chosen]
+
+
+def spread(ids, limit):
+    """limit ids spread evenly over the sample, so a short test still covers every manuscript."""
+    if not limit or limit >= len(ids):
+        return list(ids)
+    return [ids[i * len(ids) // limit] for i in range(limit)]
+
+
+# ---------------------------------------------------------------------------
+# Talking to the model
+# ---------------------------------------------------------------------------
+class ModelUnavailable(RuntimeError):
+    """The model server cannot be reached: stop the run instead of failing every sentence."""
+
+
+def http_json(url, body=None, timeout=10):
+    data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"},
+                                 method="GET" if body is None else "POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def ollama_transport(host, think, num_ctx, seed, timeout, sink, top_p=None, top_k=None):
+    """Lets Ala's UnifiedModelClient talk to Ollama's own /api/chat, which (unlike the
+    OpenAI-style /v1 endpoint) can switch Qwen3's thinking on and off and set the context size.
+    Thinking text and stop reason are put in `sink` for the logs."""
+    def transport(payload):
+        options = {"temperature": payload["temperature"], "num_predict": payload["max_tokens"],
+                   "num_ctx": num_ctx, "seed": seed}
+        if top_p is not None:
+            options["top_p"] = top_p
+        if top_k is not None:
+            options["top_k"] = top_k
+        body = {"model": payload["model"], "messages": payload["messages"], "stream": False,
+                "think": think, "options": options}
+        if payload.get("format"):
+            body["format"] = payload["format"]
+        try:
+            data = http_json(f"{host}/api/chat", body, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+            if exc.code == 404 and "not found" in detail:
+                raise ModelUnavailable(f"Ollama has no model {payload['model']}: run  ollama pull {payload['model']}")
+            raise RuntimeError(f"Ollama HTTP {exc.code}: {detail}")
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, ConnectionRefusedError):
+                raise ModelUnavailable(f"cannot reach Ollama at {host}: is the Ollama app open?")
+            raise RuntimeError(f"Ollama connection error: {exc.reason}")
+        message = data.get("message") or {}
+        sink["thinking"] = message.get("thinking") or ""
+        sink["done_reason"] = data.get("done_reason")
+        return {"model": data.get("model"),
+                "choices": [{"message": {"content": message.get("content") or ""}}],
+                "usage": {"prompt_tokens": data.get("prompt_eval_count") or 0,
+                          "completion_tokens": data.get("eval_count") or 0}}
+    return transport
+
+
+def ollama_info(host, model):
+    """Ollama version and the model's exact digest and quantization, for config.json."""
+    info = {}
+    try:
+        info["ollama_version"] = http_json(f"{host}/api/version").get("version")
+        for m in http_json(f"{host}/api/tags").get("models", []):
+            if m.get("name") == model or m.get("model") == model:
+                details = m.get("details") or {}
+                info.update(digest=m.get("digest"), quantization=details.get("quantization_level"),
+                            parameter_size=details.get("parameter_size"))
+    except Exception as exc:  # only metadata: never stop a run for it
+        info["error"] = str(exc)
+    return info
+
+
+def token_budget(n_words, think):
+    """max_tokens for one answer: about 100 per word, plus room for thinking."""
+    return 256 + 100 * n_words + (8000 if think else 0)
+
+
+def annotate(client, forms, examples, think, temperature, sink, use_schema=True):
+    """Ask the model about one sentence; retry once if the answer is unusable.
+    -> (words or None, list of attempt records)."""
+    attempts, feedback = [], None
+    for attempt in (1, 2):
+        sink.clear()
+        prompt = build_prompt(forms, examples, feedback)
+        extra = {"format": answer_schema(len(forms))} if use_schema else {}
+        record = {"attempt": attempt}
+        started = time.perf_counter()
+        try:
+            resp = client.generate(prompt, system_prompt=SYSTEM_PROMPT, temperature=temperature,
+                                   max_tokens=token_budget(len(forms), think), extra_params=extra)
+        except ModelUnavailable:
+            raise
+        except Exception as exc:  # timeout, HTTP error: counts as a failed attempt
+            record.update(error=f"{type(exc).__name__}: {exc}",
+                          seconds=round(time.perf_counter() - started, 2))
+            attempts.append(record)
+            feedback = None
+            continue
+        record.update(seconds=round(resp.duration_ms / 1000, 2), prompt_tokens=resp.prompt_tokens,
+                      completion_tokens=resp.completion_tokens, done_reason=sink.get("done_reason"),
+                      thinking_chars=len(sink.get("thinking", "")), thinking=sink.get("thinking", ""),
+                      output=resp.text)
+        try:
+            words = parse_answer(resp.text, len(forms))
+            attempts.append(record)
+            return words, attempts
+        except ValueError as exc:
+            record["error"] = str(exc)
+            attempts.append(record)
+            feedback = (resp.text, str(exc))
+    return None, attempts
+
+
+# ---------------------------------------------------------------------------
+# The run
+# ---------------------------------------------------------------------------
+def read_done(path):
+    done = set()
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                done.add(str(json.loads(line)["sent_id"]))
+    return done
+
+
+def append_jsonl(path, obj):
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        f.flush()
+
+
+def parse_args(argv):
+    ap = argparse.ArgumentParser(description="Lemma/UPOS/FEATS baseline: a model alone on the fixed samples.")
+    ap.add_argument("--model", default="qwen3:8b", help="Ollama model name (default qwen3:8b)")
+    ap.add_argument("--host", default=None, help="Ollama address (default http://localhost:11434)")
+    ap.add_argument("--split", choices=["dev", "test"], default="dev")
+    ap.add_argument("--confirm-test", action="store_true",
+                    help="needed for --split test: the test sample is scored only twice in the project")
+    ap.add_argument("--limit", type=int, default=0, help="only N sentences, spread over the sample (quick test)")
+    ap.add_argument("--shots", type=int, default=0, help="few-shot examples from train (0 = zero-shot)")
+    ap.add_argument("--think", choices=["on", "off"], default="off", help="Qwen3 thinking mode")
+    ap.add_argument("--temperature", type=float, default=None,
+                    help="default 0 without thinking; 0.6 with thinking (Qwen's advice: greedy decoding loops when thinking)")
+    ap.add_argument("--num-ctx", type=int, default=16384, help="context window in tokens")
+    ap.add_argument("--timeout", type=float, default=900, help="seconds before one request is given up")
+    ap.add_argument("--no-schema", action="store_true", help="don't force the JSON shape (structured output)")
+    ap.add_argument("--resume", metavar="RUN_ID", help="continue a run that stopped halfway")
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if args.split == "test" and not args.confirm_test:
+        print("The test sample is scored only twice in the whole project (baselines, final run).\n"
+              "If that is what you are doing, add --confirm-test.")
+        return 2
+
+    host = (args.host or "http://localhost:11434").rstrip("/")
+    host = host[:-3] if host.endswith("/v1") else host
+    think = args.think == "on"
+    temperature = args.temperature if args.temperature is not None else (0.6 if think else 0.0)
+
+    gold = sc.load_gold(UD_DIR / f"cu_proiel-ud-{args.split}.conllu")
+    sample_file = SAMPLES_DIR / SAMPLE_FILES[args.split]
+    ids = spread(sc.load_ids(sample_file), args.limit)
+    train = sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu") if args.shots else {}
+    example_ids = pick_examples(train, args.shots)
+    examples = [train[sid] for sid in example_ids]
+
+    logger = RunLogger(run_id=args.resume, logs_dir=LOGS_DIR)
+    run_dir = RESULTS_DIR / logger.run_id
+    if args.resume and not (run_dir / "config.json").exists():
+        print(f"No run {args.resume} in results/.")
+        return 2
+    run_dir.mkdir(parents=True, exist_ok=True)
+    pred_path, raw_path = run_dir / "predictions.jsonl", run_dir / "raw.jsonl"
+
+    if args.resume:
+        config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+        print(f"Resuming {logger.run_id}; its settings come from config.json.")
+        think, temperature = config["think"], config["temperature"]
+        ids, example_ids = config["sent_ids"], config["fewshot_ids"]
+        examples = [sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu")[s] for s in example_ids] if example_ids else []
+        args.model, args.num_ctx, args.no_schema = config["model"], config["num_ctx"], not config["json_schema"]
+        host = host if args.host else config["host"]
+    else:
+        config = {
+            "run_id": logger.run_id, "task": "lemma+upos+feats baseline (no agent)",
+            "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "model": args.model, "backend": "ollama /api/chat", "host": host,
+            "think": think, "temperature": temperature, "seed": SEED, "num_ctx": args.num_ctx,
+            "top_p": 0.95 if think else None, "top_k": 20 if think else None,
+            "json_schema": not args.no_schema, "prompt_version": PROMPT_VERSION,
+            "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
+            "split": args.split, "sample_file": str(sample_file.relative_to(REPO)),
+            "limit": args.limit, "n_sentences": len(ids), "sent_ids": ids,
+            "model_info": ollama_info(host, args.model),
+        }
+        (run_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+        logger.log_run_start({k: v for k, v in config.items() if k != "sent_ids"})
+
+    sink = {}
+    client = UnifiedModelClient(
+        model=args.model, provider="local", timeout_seconds=args.timeout, logger=logger,
+        transport=ollama_transport(host, think, args.num_ctx, SEED, args.timeout, sink,
+                                   top_p=config.get("top_p"), top_k=config.get("top_k")))
+
+    done = read_done(pred_path)
+    todo = [sid for sid in ids if sid not in done]
+    mode = f"{'few-shot (' + str(len(examples)) + ')' if examples else 'zero-shot'}, thinking {'on' if think else 'off'}"
+    print(f"{logger.run_id}: {args.model}, {mode}, {len(todo)} of {len(ids)} {args.split} sentences to do.")
+    print("(The first sentence also loads the model, so it is slower.)\n")
+
+    started = time.perf_counter()
+    try:
+        for i, sid in enumerate(todo, 1):
+            forms = [w["form"] for w in gold[sid]["words"]]
+            words, attempts = annotate(client, forms, examples, think, temperature, sink,
+                                       use_schema=not args.no_schema)
+            append_jsonl(raw_path, {"sent_id": sid, "n_words": len(forms), "ok": words is not None,
+                                    "attempts": attempts})
+            append_jsonl(pred_path, {"sent_id": sid, "words": words} if words else {"sent_id": sid, "failed": True})
+            secs = sum(a.get("seconds", 0) for a in attempts)
+            status = "ok" if words else f"FAILED ({attempts[-1].get('error', '?')})"
+            retry = " after a retry" if words and len(attempts) == 2 else ""
+            counter = f"[{i}/{len(todo)}]"
+            print(f"  {counter:>9} {sid:>7}  {len(forms):>2} words  {secs:6.1f} s  {status}{retry}")
+    except ModelUnavailable as exc:
+        print(f"\nStopped: {exc}\nNothing is lost. Continue with:  python -m evaluation.run_baseline --resume {logger.run_id}")
+        logger.log_run_end(status="stopped", summary={"reason": str(exc)})
+        return 1
+    except KeyboardInterrupt:
+        print(f"\nStopped by you. Continue with:  python -m evaluation.run_baseline --resume {logger.run_id}")
+        logger.log_run_end(status="interrupted")
+        return 1
+
+    elapsed = time.perf_counter() - started
+    preds, read_stats = sc.load_predictions(pred_path)
+    result = sc.score(gold, preds, ids=ids)
+    failed_ids = sorted({str(json.loads(line)["sent_id"]) for line in raw_path.read_text(encoding="utf-8").splitlines()
+                         if line.strip() and not json.loads(line)["ok"]})
+    result["run"] = {"run_id": logger.run_id, "failed_sentences": len(failed_ids),
+                     "failed_ids": failed_ids, "seconds_this_session": round(elapsed, 1)}
+    (run_dir / "scores.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    buf = StringIO()
+    with redirect_stdout(buf):
+        sc.print_report(result)
+    (run_dir / "report.txt").write_text(buf.getvalue(), encoding="utf-8")
+
+    print("\n" + buf.getvalue())
+    if todo:
+        per = elapsed / len(todo)
+        full = len(sc.load_ids(sample_file))
+        print(f"Time: {elapsed / 60:.1f} min, {per:.1f} s per sentence on average. "
+              f"The whole {args.split} sample ({full} sentences) would take about {per * full / 3600:.1f} h.")
+    print(f"Failed sentences (scored as wrong): {len(failed_ids)}.  Everything is in results/{logger.run_id}/")
+    overall = result["subsets"]["overall"]["metrics"]
+    logger.log_run_end(status="completed", total_duration_ms=elapsed * 1000,
+                       summary={m: overall[m]["accuracy"] for m in sc.MAIN_METRICS})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
