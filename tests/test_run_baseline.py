@@ -84,6 +84,7 @@ class Annotate(unittest.TestCase):
         words, attempts = rb.annotate(client, ["а", "б"], [], False, 0.0, {})
         self.assertEqual(len(words), 2)
         self.assertEqual(len(calls), 1)
+        self.assertIn("Sentence (2 words)", attempts[0]["prompt"])  # the exact prompt is saved
         self.assertEqual(calls[0]["temperature"], 0.0)
         self.assertEqual(calls[0]["format"]["properties"]["words"]["maxItems"], 2)
 
@@ -137,6 +138,35 @@ class Choices(unittest.TestCase):
         manuscripts = {train[s]["source"].split(",")[0] for s in first}
         self.assertGreaterEqual(len(manuscripts), 3)
         self.assertEqual(rb.pick_examples(train, 0), [])
+
+
+
+DEV = REPO / "data" / "raw" / "ud" / "cu_proiel-ud-dev.conllu"
+
+
+@unittest.skipUnless(DEV.exists(), "UD files missing: run python data/download_ud.py")
+class ReconstructPrompts(unittest.TestCase):
+    def test_old_run_prompts_are_rebuilt_exactly(self):
+        import tempfile
+        from evaluation import reconstruct_prompts as rp
+        sid = "238191"  # a 2-word dev sentence
+        forms = [w["form"] for w in sc.load_gold(DEV)[sid]["words"]]
+        first = rb.build_prompt(forms)
+        retry = rb.build_prompt(forms, feedback=("bad answer", "expected 2 entries, got 1"))
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "run-old"
+            run.mkdir()
+            (run / "config.json").write_text(json.dumps(
+                {"prompt_version": rb.PROMPT_VERSION, "split": "dev", "fewshot_ids": []}))
+            attempts = [{"attempt": 1, "output": "bad answer", "error": "expected 2 entries, got 1"},
+                        {"attempt": 2, "output": answer(2)}]
+            (run / "raw.jsonl").write_text(json.dumps({"sent_id": sid, "attempts": attempts}) + "\n")
+            self.assertTrue(rp.needs_reconstruction(run))
+            rp.reconstruct(run)
+            rebuilt = [json.loads(l) for l in (run / "prompts_reconstructed.jsonl").read_text().splitlines()]
+            self.assertEqual([r["prompt"] for r in rebuilt], [first, retry])
+            self.assertTrue(all(r["reconstructed"] for r in rebuilt))
+            self.assertFalse(rp.needs_reconstruction(run))  # never written twice
 
 
 if __name__ == "__main__":

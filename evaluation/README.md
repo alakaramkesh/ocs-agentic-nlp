@@ -64,7 +64,9 @@ python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run th
 | `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
 | `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
 
-Each run writes `results/<run ID>/`: `config.json` (every setting, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (raw answers, thinking, tokens, seconds per sentence), `scores.json` and `report.txt`. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
+Each run writes `results/<run ID>/`: `config.json` (every setting, the system prompt, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (per sentence and attempt: the exact prompt sent, the raw answer, thinking, tokens and seconds), `scores.json` and `report.txt`.
+
+Runs made before 12 Dec 2026 did not save the prompt text. `python -m evaluation.reconstruct_prompts` rebuilds it exactly from `config.json` and `raw.jsonl` (same prompt version, words, few-shot IDs and retry feedback) into `prompts_reconstructed.jsonl`, marked `"reconstructed": true`. It never changes existing files. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
 
 Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
 
