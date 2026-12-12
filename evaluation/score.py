@@ -40,7 +40,7 @@ from pathlib import Path
 NORMALIZATION_VERSION = "v1-draft"
 
 LETTER_MAP = {
-    # variant letters -> the spelling UD lemmas use
+    # variant letters -> the spelling UD lemmas use (confirmed by Member 1, 12 Dec 2026: see evaluation/README.md)
     "і": "и", "ꙇ": "и",          # ї becomes і once its diaeresis is removed
     "ꙙ": "ѧ",
     "ꙁ": "з",

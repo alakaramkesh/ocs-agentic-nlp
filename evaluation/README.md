@@ -114,12 +114,10 @@ The same cleaning is applied to the predicted and the gold lemma:
 
 The rules are the `LETTER_MAP` and `DROP_CHARS` settings at the top of `score.py`. Change them there, then add a test example.
 
-**Open questions for Member 1 (letter mapping, draft v1):**
+**Confirmed by Member 1 (Lucy), 12 Dec 2026.** The rule: letters that are variants of one sound are merged; letters for different sounds stay apart.
 
-1. ѹ and ꙋ → оу: UD lemmas write оу almost everywhere. OK?
-2. ⱕ appears in some words and a few lemmas (e.g. `сⱕ`). Map it to ѧ? Not mapped yet.
-3. ѡ → о, ѕ → з, ꙃ → з: not mapped yet, because UD lemmas keep ѡ and ѕ. Should they count as the same letter?
-4. Anything else that should count as the same spelling.
+- Merged: і, ꙇ → и (orthographic variants); ы → ꙑ (historical spelling variants); ꙁ → з (older graphic form of zemlya); ꙙ → ѧ (orthographic variants); ѹ, ꙋ → оу (the same /u/ sound; UD lemmas write оу).
+- Not merged: ⱕ (equivalence to ѧ not established), ѡ (historically distinct from о), ѕ (/dz/, not /z/), ꙃ (equivalence to з not established).
 
 ## Reference point
 
