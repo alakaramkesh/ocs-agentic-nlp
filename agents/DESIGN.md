@@ -1,0 +1,56 @@
+# Morphology-induction agent: design v0
+
+Draft for the group, 12 Dec 2026. Task M2-A4a, due Wed 16 Dec.
+
+The agent builds a lexicon of Old Church Slavonic from the **unannotated** UD training words: for each word, its lemma, part of speech, the features of each attested form and, later, a meaning. It uses Qwen3-8B and the team's tools. It is judged by how much the lexicon improves the annotation of the 300 dev sentences over the few-shot baseline (46.4% lemma accuracy).
+
+## Rules it follows
+
+- It reads only the **words** of UD train. `UDLoader.to_agent_view` removes all annotations before the agent sees them.
+- The only annotated examples it sees are the 5 fixed few-shot sentences, the same as in the baseline.
+- It never sees dev or test sentences. Only the evaluation code reads them.
+
+## The loop: one word group at a time
+
+| Step | What happens | Tool |
+|---|---|---|
+| 1. Pick | Take the most frequent training form not yet in the lexicon | Frequency list built from the agent view |
+| 2. Group | Collect forms that may belong to the same word (same stem), with their counts and two example sentences each | `CorpusSearch.search` (prefix), `group_by_prefix` |
+| 3. Propose | Qwen sees the group, the contexts and the conventions (few-shot examples) and answers in JSON: which forms belong together, the lemma, the part of speech, the features of each form, the ending pattern, a confidence | `UnifiedModelClient` (Ollama) |
+| 4. Test | Check the proposal against the corpus: how many other stems take the same set of endings (e.g. -а, -ѫ, -ꙑ, -ѣ for a feminine noun)? Few or none means the pattern is suspect | `words_ending_with`, `count_suffixes`; later `RuleValidator` |
+| 5. Accept or revise | Enough support: keep it with its confidence. Too little: Qwen sees the evidence and revises once. Still weak: keep it with low confidence and a flag | Qwen |
+| 6. Save | Lexicon entry (lemma, part of speech, forms, analysis of each form, confidence, IDs of the evidence sentences), ending pattern, rule. Every call is logged | `ArtefactTools` (SQLite store), `RunLogger` |
+
+In v0 the **code decides the order of the steps** and **Qwen makes the linguistic decisions**. Letting Qwen choose its own tool calls is a later iteration, so the two can be compared.
+
+Forms are grouped and looked up with the scorer's cleaning (lowercase, no diacritics, Lucy's letter merges). This is applied to word forms only and uses no annotations.
+
+## How each version is scored (300 dev sentences)
+
+1. **Lexicon alone:** look up each dev word in the lexicon. Report coverage (the share of words found) and lemma, part-of-speech and feature accuracy. Words not found are copied as their own lemma.
+2. **Qwen + lexicon:** the few-shot baseline prompt, plus the lexicon entry of every word found, given as a hint. This is compared with the few-shot baseline: it is the result the paper is about.
+
+Each version gets a row in `ITERATION_LOG.md`.
+
+## Size and time
+
+| Most frequent training forms processed | Share of dev-sample words covered |
+|---|---|
+| 500 | 56% |
+| 1,000 | 63% |
+| 2,000 | 70% |
+| 5,000 | 78% |
+| all 29,581 | 88% |
+
+Qwen takes about 20–40 s per call, with 1–2 calls per group. So v0 processes the **500 most frequent forms** (a few hours) and later runs extend to 2,000 (overnight). Ending patterns and rules are how later versions reach forms that were never processed.
+
+## v0 scope (Wednesday 16 Dec)
+
+- **In:** steps 1–6 in a fixed order; Ala's Python classes called directly (M2-A4b moves them to the MCP server); the 500 most frequent forms; both scoring conditions on dev.
+- **Later, one change per version:** revision step on or off; Qwen choosing its own tools versus the fixed order; ending patterns applied to unprocessed forms; 2,000 forms; meanings from the training part of Lucy's parallel corpus (M2-A6).
+
+## Questions for the group
+
+1. **Lucy:** does the lexicon format in the store (lemma, part of speech, features, attested forms, analysis per form, Russian and English meaning, confidence, evidence) match your format (M1-A5)?
+2. **Everyone:** is a fixed step order fine for v0, with Qwen choosing its own tools as a later version to compare against?
+3. **Ala:** `CorpusSearch` matches forms that still carry titla and diacritics (the normalizer only applies NFC). The agent groups forms with the scorer's cleaning instead. Should that cleaning move into `tools/normalizer.py`, so all tools use it?

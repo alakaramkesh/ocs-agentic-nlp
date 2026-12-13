@@ -64,7 +64,9 @@ python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run th
 | `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
 | `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
 
-Each run writes `results/<run ID>/`: `config.json` (every setting, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (raw answers, thinking, tokens, seconds per sentence), `scores.json` and `report.txt`. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
+Each run writes `results/<run ID>/`: `config.json` (every setting, the system prompt, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (per sentence and attempt: the exact prompt sent, the raw answer, thinking, tokens and seconds), `scores.json` and `report.txt`.
+
+Runs made before 12 Dec 2026 did not save the prompt text. `python -m evaluation.reconstruct_prompts` rebuilds it exactly from `config.json` and `raw.jsonl` (same prompt version, words, few-shot IDs and retry feedback) into `prompts_reconstructed.jsonl`, marked `"reconstructed": true`. It never changes existing files. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
 
 Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
 
@@ -114,12 +116,10 @@ The same cleaning is applied to the predicted and the gold lemma:
 
 The rules are the `LETTER_MAP` and `DROP_CHARS` settings at the top of `score.py`. Change them there, then add a test example.
 
-**Open questions for Member 1 (letter mapping, draft v1):**
+**Confirmed by Member 1 (Lucy), 12 Dec 2026.** The rule: letters that are variants of one sound are merged; letters for different sounds stay apart.
 
-1. ѹ and ꙋ → оу: UD lemmas write оу almost everywhere. OK?
-2. ⱕ appears in some words and a few lemmas (e.g. `сⱕ`). Map it to ѧ? Not mapped yet.
-3. ѡ → о, ѕ → з, ꙃ → з: not mapped yet, because UD lemmas keep ѡ and ѕ. Should they count as the same letter?
-4. Anything else that should count as the same spelling.
+- Merged: і, ꙇ → и (orthographic variants); ы → ꙑ (historical spelling variants); ꙁ → з (older graphic form of zemlya); ꙙ → ѧ (orthographic variants); ѹ, ꙋ → оу (the same /u/ sound; UD lemmas write оу).
+- Not merged: ⱕ (equivalence to ѧ not established), ѡ (historically distinct from о), ѕ (/dz/, not /z/), ꙃ (equivalence to з not established).
 
 ## Reference point
 

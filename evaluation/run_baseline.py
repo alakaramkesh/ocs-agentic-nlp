@@ -17,7 +17,7 @@ Full runs on the 300 dev sentences, zero-shot then few-shot:
 Each run gets an ID (run-YYYY-MM-DD-NN) and a folder results/<run ID>/ with:
     config.json        every setting, so the run can be repeated
     predictions.jsonl  the model's answers, in the format score.py reads
-    raw.jsonl          raw model outputs, thinking, tokens and time per sentence
+    raw.jsonl          per sentence: the exact prompt, raw output, thinking, tokens and time
     scores.json        all scores, report.txt the same as a table
 If a run stops halfway (laptop asleep, Ctrl+C), continue it with --resume <run ID>.
 
@@ -285,7 +285,7 @@ def annotate(client, forms, examples, think, temperature, sink, use_schema=True)
         sink.clear()
         prompt = build_prompt(forms, examples, feedback)
         extra = {"format": answer_schema(len(forms))} if use_schema else {}
-        record = {"attempt": attempt}
+        record = {"attempt": attempt, "prompt": prompt}
         started = time.perf_counter()
         try:
             resp = client.generate(prompt, system_prompt=SYSTEM_PROMPT, temperature=temperature,
@@ -393,6 +393,7 @@ def main(argv=None):
             "think": think, "temperature": temperature, "seed": SEED, "num_ctx": args.num_ctx,
             "top_p": 0.95 if think else None, "top_k": 20 if think else None,
             "json_schema": not args.no_schema, "prompt_version": PROMPT_VERSION,
+            "system_prompt": SYSTEM_PROMPT,
             "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
             "split": args.split, "sample_file": str(sample_file.relative_to(REPO)),
             "limit": args.limit, "n_sentences": len(ids), "sent_ids": ids,
