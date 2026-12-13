@@ -47,6 +47,7 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 | 2026-12-11 | Qwen3 thinking off (entries 1–2) | Proposed by Weronika to the group |
 | 2026-12-12 | Letter mapping for the normalized lemma score: variants of one sound merged (і/ꙇ → и, ы → ꙑ, ꙁ → з, ꙙ → ѧ, ѹ/ꙋ → оу), different sounds kept apart (ⱕ, ѡ, ѕ, ꙃ) | Lucy |
 | 2026-12-12 | Translation test set: `parallel_ocs_ru_v3`, 660 eligible records minus 7 length mismatches (`data/translation_test_exclusions.csv`) | Lucy, Weronika |
+| 2026-12-13 | Big-model baseline: Gemini 4 Hydrogen (`gemini-4-hydrogen`) through Google's free API, instead of GPT-5 (no free access). The teacher approved a strong commercial model (Gemini or ChatGPT by hand) and advised against gpt-oss-120b | Teacher, Weronika |
 
 ## Adding an entry
 

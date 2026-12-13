@@ -63,10 +63,30 @@ python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run th
 | `--limit N` | all | Only N sentences, spread over the sample |
 | `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
 | `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
+| `--backend gemini` | ollama | The big-model baseline: Gemini through Google's free API (see below) |
+| `--batch N` | 1 (ollama), 10 (gemini) | Sentences per request |
+| `--rpm N` | none (ollama), 4 (gemini) | At most N requests per minute |
+| `--reasoning-effort low/medium/high` | the model's own | Gemini only |
 
 Each run writes `results/<run ID>/`: `config.json` (every setting, the system prompt, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (per sentence and attempt: the exact prompt sent, the raw answer, thinking, tokens and seconds), `scores.json` and `report.txt`.
 
 Runs made before 12 Dec 2026 did not save the prompt text. `python -m evaluation.reconstruct_prompts` rebuilds it exactly from `config.json` and `raw.jsonl` (same prompt version, words, few-shot IDs and retry feedback) into `prompts_reconstructed.jsonl`, marked `"reconstructed": true`. It never changes existing files. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
+
+### The big model: Gemini
+
+The teacher agreed (13 Dec 2026) to a strong commercial model instead of GPT-5, so the big-model baseline uses **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) through Google's free API. `gemini-3.8-flash` is also free and can be chosen with `--model`.
+
+1. Create a free API key in Google AI Studio (aistudio.google.com, "Get API key").
+2. Put it in the `.env` file of your **project folder** (the folder that contains `ocs-agentic-nlp`, outside the repository): one line `GEMINI_API_KEY=<your key>`. Never put the key in code, chats or shared documents.
+3. Run, for example:
+
+```
+python -m evaluation.run_baseline --backend gemini --limit 20     # quick test
+python -m evaluation.run_baseline --backend gemini --shots 0
+python -m evaluation.run_baseline --backend gemini --shots 5
+```
+
+The free tier limits requests per minute and per day, so the script sends 10 sentences per request (prompt `v1-batch`: the same instructions and examples as `v1`, with the sentences listed by ID) and waits between requests. A 300-sentence run is about 30 requests. If the daily quota runs out, the run stops and says so; continue it the next day with `--resume` (the quota resets at midnight Pacific time, 9:00 in Paris). Gemini's temperature and thinking are left at the model's defaults (Gemini 3 and later models always think), and the exact model version that answered is saved with every request in `requests.jsonl`. On the free tier, Google may use prompts to improve its products; the texts here are public.
 
 Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
 

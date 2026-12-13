@@ -14,6 +14,12 @@ Full runs on the 300 dev sentences, zero-shot then few-shot:
     python -m evaluation.run_baseline --shots 0
     python -m evaluation.run_baseline --shots 5
 
+The big-model baseline uses Gemini through Google's free API (key in .env as GEMINI_API_KEY).
+It sends 10 sentences per request and waits between requests, to stay inside the free limits:
+
+    python -m evaluation.run_baseline --backend gemini --limit 20     # quick test
+    python -m evaluation.run_baseline --backend gemini --shots 5
+
 Each run gets an ID (run-YYYY-MM-DD-NN) and a folder results/<run ID>/ with:
     config.json        every setting, so the run can be repeated
     predictions.jsonl  the model's answers, in the format score.py reads
@@ -30,7 +36,9 @@ needs --confirm-test.
 
 import argparse
 import json
+import os
 import random
+import re
 import sys
 import time
 import urllib.error
@@ -163,6 +171,11 @@ def parse_answer(text, n_words):
     data = extract_json(text)
     if isinstance(data, dict):
         data = data.get("words")
+    return check_words(data, n_words)
+
+
+def check_words(data, n_words):
+    """data: the model's list of word entries -> list of n_words {lemma, upos, feats} dicts."""
     if not isinstance(data, list):
         raise ValueError('the JSON has no "words" list')
     if len(data) != n_words:
@@ -177,6 +190,81 @@ def parse_answer(text, n_words):
             raise ValueError(f"entry {i} has unreadable feats")
         words.append({"lemma": entry["lemma"], "upos": entry["upos"], "feats": feats or "_"})
     return words
+
+
+# ---------------------------------------------------------------------------
+# Several sentences per request (API models with a daily request limit).
+# Same instructions and examples as v1; only the sentence list and the answer shape differ.
+# ---------------------------------------------------------------------------
+BATCH_PROMPT_VERSION = "v1-batch"
+_ANSWER_FORMAT_V1 = """Answer with one JSON object of this form, with exactly one entry per word, in the same order:
+{{"words": [{{"id": 1, "form": "...", "lemma": "...", "upos": "...", "feats": "..."}}, ...]}}"""
+_ANSWER_FORMAT_BATCH = """Answer with one JSON object of this form: one item per sentence, with its sent_id, and exactly one entry per word, in the same order:
+{{"sentences": [{{"sent_id": "...", "words": [{{"id": 1, "form": "...", "lemma": "...", "upos": "...", "feats": "..."}}, ...]}}, ...]}}"""
+assert _ANSWER_FORMAT_V1 in INSTRUCTIONS
+BATCH_INSTRUCTIONS = INSTRUCTIONS.replace(
+    "Annotate every word of the Old Church Slavonic sentence below.",
+    "Annotate every word of each Old Church Slavonic sentence below.").replace(_ANSWER_FORMAT_V1, _ANSWER_FORMAT_BATCH)
+
+
+def build_batch_prompt(items, examples=(), feedback=None):
+    """items: [(sent_id, forms)]; feedback: {sent_id: what was wrong}, for the retry."""
+    parts = [BATCH_INSTRUCTIONS.format(
+        upos=", ".join(UPOS_TAGS),
+        feats="; ".join(f"{name}={vals}" for name, vals in FEATURE_VALUES.items()))]
+    if examples:
+        parts.append("Annotated examples:")
+        for i, ex in enumerate(examples, 1):
+            ex_forms = [w["form"] for w in ex["words"]]
+            parts.append(f"Example {i} ({len(ex_forms)} words):\n{numbered(ex_forms)}\n"
+                         f"Answer:\n{gold_answer(ex)}")
+    blocks = [f"Sentence {sid} ({len(forms)} words):\n{numbered(forms)}" for sid, forms in items]
+    parts.append(f"Sentences to annotate ({len(items)}):\n\n" + "\n\n".join(blocks))
+    if feedback:
+        problems = "; ".join(f"{sid}: {why}" for sid, why in feedback.items())
+        parts.append(f"In your previous answer, these sentences could not be used ({problems}). "
+                     "Answer again for exactly the sentences above.")
+    else:
+        parts.append("Answer:")
+    return "\n\n".join(parts)
+
+
+def batch_schema():
+    """JSON schema for a batch answer (the number of words per sentence is checked afterwards)."""
+    word = answer_schema(1)["properties"]["words"]["items"]
+    sentence = {"type": "object",
+                "properties": {"sent_id": {"type": "string"},
+                               "words": {"type": "array", "items": word}},
+                "required": ["sent_id", "words"]}
+    return {"type": "object",
+            "properties": {"sentences": {"type": "array", "items": sentence}},
+            "required": ["sentences"]}
+
+
+def parse_batch_answer(text, items):
+    """-> ({sent_id: words}, {sent_id: what is wrong}) for the sentences of one request."""
+    try:
+        data = extract_json(text)
+    except ValueError as exc:
+        return {}, {sid: str(exc) for sid, _ in items}
+    entries = data.get("sentences") if isinstance(data, dict) else data
+    if not isinstance(entries, list):
+        return {}, {sid: 'the JSON has no "sentences" list' for sid, _ in items}
+    by_id = {}
+    for entry in entries:
+        if isinstance(entry, dict) and "sent_id" in entry:
+            by_id.setdefault(str(entry["sent_id"]).strip(), entry)
+    ok, problems = {}, {}
+    for sid, forms in items:
+        entry = by_id.get(sid)
+        if entry is None:
+            problems[sid] = "missing from the answer"
+            continue
+        try:
+            ok[sid] = check_words(entry.get("words"), len(forms))
+        except ValueError as exc:
+            problems[sid] = str(exc)
+    return ok, problems
 
 
 # ---------------------------------------------------------------------------
@@ -197,6 +285,17 @@ def pick_examples(train, k, seed=FEWSHOT_SEED):
     for g in sorted(groups):
         chosen.update(rng.sample(groups[g], counts[g]))
     return [sid for sid in train if sid in chosen]
+
+
+def load_dotenv(*folders):
+    """Read KEY=value lines from .env files (repo, then project folder) without overriding."""
+    for folder in folders:
+        path = Path(folder) / ".env"
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if "=" in line and not line.lstrip().startswith("#"):
+                    key, val = line.split("=", 1)
+                    os.environ.setdefault(key.strip(), val.strip().strip("'\""))
 
 
 def spread(ids, limit):
@@ -272,6 +371,81 @@ def ollama_info(host, model):
     return info
 
 
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+
+
+class QuotaExhausted(ModelUnavailable):
+    """The API's free daily quota is used up: resume the run the next day."""
+
+
+_sleep = time.sleep  # replaced in the tests
+
+
+def _post_json(url, body, headers, timeout):
+    req = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                                 headers={"Content-Type": "application/json", **headers}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _retry_delay(detail, default):
+    """Seconds to wait after a 429, from the API's own "retryDelay" when it gives one."""
+    match = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', detail)
+    return float(match.group(1)) + 1 if match else default
+
+
+def openai_transport(base_url, api_key, timeout, sink, temperature=None, reasoning_effort=None,
+                     rpm=0, max_waits=5, wait_seconds=60):
+    """Lets Ala's UnifiedModelClient call an OpenAI-compatible API (Gemini) with the run's settings.
+    Temperature and reasoning effort are sent only when set, so the model's defaults apply otherwise.
+    Requests are spaced to stay under `rpm` per minute; per-minute limits and busy servers are
+    waited out; a used-up daily quota, a wrong key or a wrong model name stop the run."""
+    state = {"last": 0.0}
+
+    def transport(payload):
+        body = {"model": payload["model"], "messages": payload["messages"]}
+        if temperature is not None:
+            body["temperature"] = temperature
+        if reasoning_effort:
+            body["reasoning_effort"] = reasoning_effort
+        if payload.get("response_format"):
+            body["response_format"] = payload["response_format"]
+        headers = {"Authorization": f"Bearer {api_key}"}
+        for attempt in range(max_waits + 1):
+            if rpm:
+                gap = 60.0 / rpm - (time.monotonic() - state["last"])
+                if gap > 0:
+                    _sleep(gap)
+            state["last"] = time.monotonic()
+            try:
+                data = _post_json(f"{base_url}/chat/completions", body, headers, timeout)
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")
+                if exc.code == 429 and ("PerDay" in detail or "per day" in detail.lower()):
+                    raise QuotaExhausted("the free daily quota of the API is used up for today")
+                if exc.code in (429, 500, 502, 503, 504) and attempt < max_waits:
+                    delay = _retry_delay(detail, wait_seconds)
+                    sink["waited"] = sink.get("waited", 0) + delay
+                    print(f"      (API busy or per-minute limit reached: waiting {delay:.0f} s)", flush=True)
+                    _sleep(delay)
+                    continue
+                if exc.code in (400, 401, 403, 404):
+                    raise ModelUnavailable(f"API error {exc.code}: {detail[:400]}")
+                raise RuntimeError(f"API error {exc.code}: {detail[:300]}")
+            except urllib.error.URLError as exc:
+                if isinstance(exc.reason, TimeoutError):
+                    raise RuntimeError(f"API timeout: {exc.reason}")
+                raise ModelUnavailable(f"cannot reach {base_url}: {exc.reason}")
+        usage = data.get("usage") or {}
+        sink["reasoning_tokens"] = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+        sink["done_reason"] = ((data.get("choices") or [{}])[0]).get("finish_reason")
+        sink["model"] = data.get("model")
+        data["cost_usd"] = 0.0  # free tier: stops the client from logging an estimated price
+        return data
+    return transport
+
+
 def token_budget(n_words, think):
     """max_tokens for one answer: about 100 per word, plus room for thinking."""
     return 256 + 100 * n_words + (8000 if think else 0)
@@ -313,6 +487,44 @@ def annotate(client, forms, examples, think, temperature, sink, use_schema=True)
     return None, attempts
 
 
+def annotate_batch(client, items, examples, temperature, sink, schema_param=None):
+    """Ask about several sentences in one request; retry once, in one request, the sentences
+    whose answer is unusable (or the whole batch after an error).
+    -> ({sent_id: words or None}, list of request records)."""
+    results, requests, todo, feedback = {}, [], list(items), None
+    for attempt in (1, 2):
+        if not todo:
+            break
+        sink.clear()
+        prompt = build_batch_prompt(todo, examples, feedback)
+        extra = schema_param(batch_schema()) if schema_param else {}
+        record = {"attempt": attempt, "sent_ids": [sid for sid, _ in todo], "prompt": prompt}
+        started = time.perf_counter()
+        try:
+            resp = client.generate(prompt, system_prompt=SYSTEM_PROMPT, temperature=temperature or 0.0,
+                                   max_tokens=256 + 100 * sum(len(f) for _, f in todo), extra_params=extra)
+        except ModelUnavailable:
+            raise
+        except Exception as exc:  # timeout, server error: the whole batch is tried again
+            record.update(error=f"{type(exc).__name__}: {exc}",
+                          seconds=round(time.perf_counter() - started, 2))
+            requests.append(record)
+            feedback = None
+            continue
+        ok, problems = parse_batch_answer(resp.text, todo)
+        record.update(seconds=round(resp.duration_ms / 1000, 2), waited_seconds=sink.get("waited", 0),
+                      prompt_tokens=resp.prompt_tokens, completion_tokens=resp.completion_tokens,
+                      reasoning_tokens=sink.get("reasoning_tokens"), done_reason=sink.get("done_reason"),
+                      model=sink.get("model") or resp.model, output=resp.text, problems=problems)
+        requests.append(record)
+        results.update(ok)
+        todo = [(sid, forms) for sid, forms in todo if sid in problems]
+        feedback = problems
+    for sid, _ in items:
+        results.setdefault(sid, None)
+    return results, requests
+
+
 # ---------------------------------------------------------------------------
 # The run
 # ---------------------------------------------------------------------------
@@ -333,17 +545,27 @@ def append_jsonl(path, obj):
 
 def parse_args(argv):
     ap = argparse.ArgumentParser(description="Lemma/UPOS/FEATS baseline: a model alone on the fixed samples.")
-    ap.add_argument("--model", default="qwen3:8b", help="Ollama model name (default qwen3:8b)")
+    ap.add_argument("--backend", choices=["ollama", "gemini"], default="ollama",
+                    help="ollama: local model (default); gemini: Google's API, key in .env")
+    ap.add_argument("--model", default=None, help="default qwen3:8b (ollama) or gemini-4-hydrogen (gemini)")
     ap.add_argument("--host", default=None, help="Ollama address (default http://localhost:11434)")
+    ap.add_argument("--base-url", default=GEMINI_BASE_URL, help="OpenAI-compatible API address (gemini backend)")
+    ap.add_argument("--api-key-env", default="GEMINI_API_KEY", help="name of the .env variable holding the API key")
     ap.add_argument("--split", choices=["dev", "test"], default="dev")
     ap.add_argument("--confirm-test", action="store_true",
                     help="needed for --split test: the test sample is scored only twice in the project")
     ap.add_argument("--limit", type=int, default=0, help="only N sentences, spread over the sample (quick test)")
     ap.add_argument("--shots", type=int, default=0, help="few-shot examples from train (0 = zero-shot)")
-    ap.add_argument("--think", choices=["on", "off"], default="off", help="Qwen3 thinking mode")
+    ap.add_argument("--batch", type=int, default=None,
+                    help="sentences per request (default 1 for ollama, 10 for gemini)")
+    ap.add_argument("--rpm", type=float, default=None,
+                    help="at most this many requests per minute (default: no limit for ollama, 4 for gemini)")
+    ap.add_argument("--think", choices=["on", "off"], default="off", help="Qwen3 thinking mode (ollama only)")
+    ap.add_argument("--reasoning-effort", choices=["low", "medium", "high"], default=None,
+                    help="gemini only; default: the model's own setting (Gemini 3+ always thinks)")
     ap.add_argument("--temperature", type=float, default=None,
-                    help="default 0 without thinking; 0.6 with thinking (Qwen's advice: greedy decoding loops when thinking)")
-    ap.add_argument("--num-ctx", type=int, default=16384, help="context window in tokens")
+                    help="ollama: 0 without thinking, 0.6 with (Qwen's advice); gemini: the model's default")
+    ap.add_argument("--num-ctx", type=int, default=16384, help="context window in tokens (ollama)")
     ap.add_argument("--timeout", type=float, default=900, help="seconds before one request is given up")
     ap.add_argument("--no-schema", action="store_true", help="don't force the JSON shape (structured output)")
     ap.add_argument("--resume", metavar="RUN_ID", help="continue a run that stopped halfway")
@@ -357,77 +579,149 @@ def main(argv=None):
               "If that is what you are doing, add --confirm-test.")
         return 2
 
-    host = (args.host or "http://localhost:11434").rstrip("/")
-    host = host[:-3] if host.endswith("/v1") else host
-    think = args.think == "on"
-    temperature = args.temperature if args.temperature is not None else (0.6 if think else 0.0)
-
-    gold = sc.load_gold(UD_DIR / f"cu_proiel-ud-{args.split}.conllu")
-    sample_file = SAMPLES_DIR / SAMPLE_FILES[args.split]
-    ids = spread(sc.load_ids(sample_file), args.limit)
-    train = sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu") if args.shots else {}
-    example_ids = pick_examples(train, args.shots)
-    examples = [train[sid] for sid in example_ids]
-
     logger = RunLogger(run_id=args.resume, logs_dir=LOGS_DIR)
     run_dir = RESULTS_DIR / logger.run_id
     if args.resume and not (run_dir / "config.json").exists():
         print(f"No run {args.resume} in results/.")
         return 2
-    run_dir.mkdir(parents=True, exist_ok=True)
-    pred_path, raw_path = run_dir / "predictions.jsonl", run_dir / "raw.jsonl"
-
     if args.resume:
         config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
         print(f"Resuming {logger.run_id}; its settings come from config.json.")
-        think, temperature = config["think"], config["temperature"]
-        ids, example_ids = config["sent_ids"], config["fewshot_ids"]
-        examples = [sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu")[s] for s in example_ids] if example_ids else []
-        args.model, args.num_ctx, args.no_schema = config["model"], config["num_ctx"], not config["json_schema"]
-        host = host if args.host else config["host"]
+        backend = config.get("backend_name", "ollama")
     else:
+        config, backend = None, args.backend
+    api_key = None
+    if backend == "gemini":
+        load_dotenv(REPO, REPO.parent)
+        key_env = config.get("api_key_env", args.api_key_env) if config else args.api_key_env
+        api_key = os.environ.get(key_env)
+        if not api_key:
+            print(f"No API key: add a line  {key_env}=<your key>  to the .env file in your project folder\n"
+                  "(the folder that contains ocs-agentic-nlp). Never paste the key into code or chats.")
+            return 2
+
+    if config is None:
+        is_api = backend == "gemini"
+        think = (args.think == "on") if not is_api else None
+        temperature = args.temperature if args.temperature is not None else (
+            None if is_api else (0.6 if think else 0.0))
+        batch = args.batch or (10 if is_api else 1)
+        rpm = args.rpm if args.rpm is not None else (4 if is_api else 0)
+        model = args.model or ("gemini-4-hydrogen" if is_api else "qwen3:8b")
+        host = (args.host or "http://localhost:11434").rstrip("/")
+        host = host[:-3] if host.endswith("/v1") else host
+        sample_file = SAMPLES_DIR / SAMPLE_FILES[args.split]
+        ids = spread(sc.load_ids(sample_file), args.limit)
+        train = sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu") if args.shots else {}
+        example_ids = pick_examples(train, args.shots)
         config = {
             "run_id": logger.run_id, "task": "lemma+upos+feats baseline (no agent)",
             "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "model": args.model, "backend": "ollama /api/chat", "host": host,
-            "think": think, "temperature": temperature, "seed": SEED, "num_ctx": args.num_ctx,
+            "model": model, "backend_name": backend,
+            "backend": "OpenAI-compatible API" if is_api else "ollama /api/chat",
+            "host": args.base_url.rstrip("/") if is_api else host,
+            "api_key_env": args.api_key_env if is_api else None,
+            "think": think, "temperature": temperature,
+            "reasoning_effort": args.reasoning_effort if is_api else None,
+            "seed": SEED, "num_ctx": None if is_api else args.num_ctx,
             "top_p": 0.95 if think else None, "top_k": 20 if think else None,
-            "json_schema": not args.no_schema, "prompt_version": PROMPT_VERSION,
+            "batch": batch, "rpm": rpm,
+            "json_schema": not args.no_schema,
+            "prompt_version": BATCH_PROMPT_VERSION if batch > 1 else PROMPT_VERSION,
             "system_prompt": SYSTEM_PROMPT,
             "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
             "split": args.split, "sample_file": str(sample_file.relative_to(REPO)),
             "limit": args.limit, "n_sentences": len(ids), "sent_ids": ids,
-            "model_info": ollama_info(host, args.model),
+            "model_info": {} if is_api else ollama_info(host, model),
         }
+        run_dir.mkdir(parents=True, exist_ok=True)
         (run_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.log_run_start({k: v for k, v in config.items() if k != "sent_ids"})
 
+    # every setting comes from config.json from here on, so a resumed run continues unchanged
+    model, think, temperature = config["model"], config["think"], config["temperature"]
+    batch, ids, example_ids = config.get("batch", 1), config["sent_ids"], config["fewshot_ids"]
+    use_schema = config["json_schema"]
+    if backend == "ollama" and args.host and args.resume:
+        config["host"] = args.host.rstrip("/")
+    split = config["split"]
+    gold = sc.load_gold(UD_DIR / f"cu_proiel-ud-{split}.conllu")
+    sample_file = REPO / config["sample_file"]
+    examples = ([sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu")[s] for s in example_ids]
+                if example_ids else [])
+    pred_path, raw_path, req_path = run_dir / "predictions.jsonl", run_dir / "raw.jsonl", run_dir / "requests.jsonl"
+
     sink = {}
-    client = UnifiedModelClient(
-        model=args.model, provider="local", timeout_seconds=args.timeout, logger=logger,
-        transport=ollama_transport(host, think, args.num_ctx, SEED, args.timeout, sink,
-                                   top_p=config.get("top_p"), top_k=config.get("top_k")))
+    if backend == "gemini":
+        transport = openai_transport(config["host"], api_key, args.timeout, sink, temperature=temperature,
+                                     reasoning_effort=config["reasoning_effort"], rpm=config["rpm"])
+        provider = "openai"
+        schema_param = (lambda s: {"response_format": {"type": "json_schema", "json_schema":
+                                                       {"name": "annotation", "schema": s}}}) if use_schema else None
+    else:
+        transport = ollama_transport(config["host"], think, config["num_ctx"], SEED, args.timeout, sink,
+                                     top_p=config.get("top_p"), top_k=config.get("top_k"))
+        provider = "local"
+        schema_param = (lambda s: {"format": s}) if use_schema else None
+    client = UnifiedModelClient(model=model, provider=provider, timeout_seconds=args.timeout,
+                                logger=logger, transport=transport)
 
     done = read_done(pred_path)
     todo = [sid for sid in ids if sid not in done]
-    mode = f"{'few-shot (' + str(len(examples)) + ')' if examples else 'zero-shot'}, thinking {'on' if think else 'off'}"
-    print(f"{logger.run_id}: {args.model}, {mode}, {len(todo)} of {len(ids)} {args.split} sentences to do.")
-    print("(The first sentence also loads the model, so it is slower.)\n")
+    shots = f"few-shot ({len(examples)})" if examples else "zero-shot"
+    mode = (f"{shots}, thinking {'on' if think else 'off'}" if backend == "ollama"
+            else f"{shots}, {batch} sentences per request, at most {config['rpm']:g} requests per minute")
+    print(f"{logger.run_id}: {model}, {mode}, {len(todo)} of {len(ids)} {split} sentences to do.")
+    print("(The first request also loads the model, so it is slower.)\n" if backend == "ollama" else "")
 
     started = time.perf_counter()
     try:
-        for i, sid in enumerate(todo, 1):
-            forms = [w["form"] for w in gold[sid]["words"]]
-            words, attempts = annotate(client, forms, examples, think, temperature, sink,
-                                       use_schema=not args.no_schema)
-            append_jsonl(raw_path, {"sent_id": sid, "n_words": len(forms), "ok": words is not None,
-                                    "attempts": attempts})
-            append_jsonl(pred_path, {"sent_id": sid, "words": words} if words else {"sent_id": sid, "failed": True})
-            secs = sum(a.get("seconds", 0) for a in attempts)
-            status = "ok" if words else f"FAILED ({attempts[-1].get('error', '?')})"
-            retry = " after a retry" if words and len(attempts) == 2 else ""
-            counter = f"[{i}/{len(todo)}]"
-            print(f"  {counter:>9} {sid:>7}  {len(forms):>2} words  {secs:6.1f} s  {status}{retry}")
+        if batch == 1 and backend == "ollama":
+            for i, sid in enumerate(todo, 1):
+                forms = [w["form"] for w in gold[sid]["words"]]
+                words, attempts = annotate(client, forms, examples, think, temperature, sink,
+                                           use_schema=use_schema)
+                append_jsonl(raw_path, {"sent_id": sid, "n_words": len(forms), "ok": words is not None,
+                                        "attempts": attempts})
+                append_jsonl(pred_path, {"sent_id": sid, "words": words} if words else {"sent_id": sid, "failed": True})
+                secs = sum(a.get("seconds", 0) for a in attempts)
+                status = "ok" if words else f"FAILED ({attempts[-1].get('error', '?')})"
+                retry = " after a retry" if words and len(attempts) == 2 else ""
+                counter = f"[{i}/{len(todo)}]"
+                print(f"  {counter:>9} {sid:>7}  {len(forms):>2} words  {secs:6.1f} s  {status}{retry}")
+        else:
+            chunks = [todo[i:i + batch] for i in range(0, len(todo), batch)]
+            first_request = sum(1 for _ in req_path.open(encoding="utf-8")) if req_path.exists() else 0
+            for b, chunk in enumerate(chunks, 1):
+                items = [(sid, [w["form"] for w in gold[sid]["words"]]) for sid in chunk]
+                results, requests = annotate_batch(client, items, examples, temperature, sink, schema_param)
+                for rec in requests:
+                    first_request += 1
+                    rec["request_id"] = first_request
+                    append_jsonl(req_path, rec)
+                for sid, forms in items:
+                    attempts = []
+                    for rec in requests:
+                        if sid in rec["sent_ids"]:
+                            problem = rec.get("error") or rec.get("problems", {}).get(sid)
+                            attempts.append({"attempt": rec["attempt"], "request_id": rec["request_id"],
+                                             **({"error": problem} if problem else {})})
+                    words = results[sid]
+                    append_jsonl(raw_path, {"sent_id": sid, "n_words": len(forms), "ok": words is not None,
+                                            "attempts": attempts})
+                    append_jsonl(pred_path, {"sent_id": sid, "words": words} if words else {"sent_id": sid, "failed": True})
+                n_ok = sum(1 for sid, _ in items if results[sid] is not None)
+                secs = sum(r.get("seconds", 0) for r in requests)
+                retried = sum(1 for r in requests if r["attempt"] == 2 and "error" not in r)
+                note = f", {len(requests[-1]['sent_ids'])} retried" if retried else ""
+                counter = f"[{b}/{len(chunks)}]"
+                print(f"  {counter:>9} {len(items):>2} sentences {sum(len(f) for _, f in items):>4} words "
+                      f"{secs:6.1f} s  {n_ok}/{len(items)} ok{note}", flush=True)
+    except QuotaExhausted as exc:
+        print(f"\nStopped: {exc}. Nothing is lost: the quota resets at midnight Pacific time (9:00 in Paris).\n"
+              f"Continue then with:  python -m evaluation.run_baseline --resume {logger.run_id}")
+        logger.log_run_end(status="stopped", summary={"reason": str(exc)})
+        return 1
     except ModelUnavailable as exc:
         print(f"\nStopped: {exc}\nNothing is lost. Continue with:  python -m evaluation.run_baseline --resume {logger.run_id}")
         logger.log_run_end(status="stopped", summary={"reason": str(exc)})
@@ -455,7 +749,7 @@ def main(argv=None):
         per = elapsed / len(todo)
         full = len(sc.load_ids(sample_file))
         print(f"Time: {elapsed / 60:.1f} min, {per:.1f} s per sentence on average. "
-              f"The whole {args.split} sample ({full} sentences) would take about {per * full / 3600:.1f} h.")
+              f"The whole {split} sample ({full} sentences) would take about {per * full / 3600:.1f} h.")
     print(f"Failed sentences (scored as wrong): {len(failed_ids)}.  Everything is in results/{logger.run_id}/")
     overall = result["subsets"]["overall"]["metrics"]
     logger.log_run_end(status="completed", total_duration_ms=elapsed * 1000,
