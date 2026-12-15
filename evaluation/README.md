@@ -92,6 +92,27 @@ Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). I
 
 Tests: `python -m unittest tests.test_run_baseline -v` (a fake model, no Ollama needed).
 
+## Translation baselines (OCS → Russian)
+
+`run_translation.py` has a model translate each verse of Lucy's parallel corpus (`data/parallel_ocs_ru_v3.jsonl`) with no lexicon, and scores the translations against the Russian Synodal Bible with **chrF** (main score) and **BLEU**, computed with sacreBLEU (protocol, section 7). Install it once, with the `.venv` on: `pip install sacrebleu`.
+
+```
+python -m evaluation.run_translation --split dev --limit 20                     # quick check on dev verses
+python -m evaluation.run_translation --split test --confirm-test --shots 0      # Qwen, zero-shot
+python -m evaluation.run_translation --split test --confirm-test --shots 5      # Qwen, few-shot
+python -m evaluation.run_translation --backend gemini --split test --confirm-test --shots 0
+```
+
+- **Test set:** the 660 records that Lucy's script marks as eligible (only UD test sentences, no Codex Zographensis Matthew 6), minus the 7 length mismatches in `data/translation_test_exclusions.csv`: **653 verses** (390 Codex Marianus, 34 Codex Zographensis, 229 Psalterium Sinaiticum). All are biblical, so the scores are reported for the Gospels and the Psalms separately. There is no non-biblical test set yet.
+- **Few-shot examples:** fixed pairs from Lucy's train split (8–20 words, spread over the manuscripts, seed 42).
+- **The model sees only the Old Church Slavonic text**, never the verse reference. Gemini gets 40 verses per request, numbered 1, 2, 3…
+- **Memorization check:** the share of verses whose translation is a near-verbatim copy of the Synodal text (sentence chrF of 90 or more). A model that has memorized the Russian Bible produces many of these.
+- **Copy checks:** `copy chrF` is the floor, the score of the Old Church Slavonic text copied unchanged (the two languages share many letters, so copying alone gets about 18 chrF). `untranslated` is the share of translations closer to the Old Church Slavonic text than to the Russian reference. In the first dev check (prompt `tr-v1`, run-2026-12-15-01) qwen3:8b copied 19 of 20 verses; the default prompt `tr-v2` says plainly to write modern Russian and not copy. `--prompt tr-v1` keeps the old one; `--think on` switches on Qwen's thinking.
+- To rescore an old run with the current scorer, resume it: `--resume <run ID>` translates nothing again.
+- An unusable answer is retried once, then counts as an empty translation. An answer that never arrives stops the run; continue it with `--resume <run ID>`.
+
+Each run writes `results/<run ID>/`: `config.json` (settings, corpus checksum, verse IDs), `translations.jsonl` (source, reference, translation), `raw.jsonl` (prompts and raw answers), `requests.jsonl` (Gemini batches), `scores.json` and `report.txt` (with the sacreBLEU signatures).
+
 ## Prediction format
 
 JSON Lines, one sentence per line, with the words in the same order as in UD:
