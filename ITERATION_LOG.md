@@ -13,6 +13,9 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 2 | 2026-12-11 | run-2026-12-11-02 | Same 20 sentences, thinking on | 36.3 | 33.8 | 64.4 | 24.4 | 123.2 |
 | 3 | 2026-12-11 | run-2026-12-11-03 | Qwen3-8B zero-shot, thinking off | 35.6 | 31.0 | 62.7 | 18.2 | 23.0 |
 | 4 | 2026-12-12 | run-2026-12-12-01 | + 5 fixed few-shot examples from train | **46.4** | **44.7** | **73.2** | **31.2** | 25.4 |
+| 5 | 2026-12-14 | run-2026-12-13-04 | Agent v0 lexicon alone (words not in the lexicon are copied) | 37.5 | 35.6 | 49.0 | 12.3 | — |
+| 6 | 2026-12-15 | run-2026-12-14-01 | Qwen few-shot + agent v0 lexicon as hints | 43.3 | 42.3 | 64.0 | 18.7 | 29.3 |
+| 7 | 2026-12-15 | — (estimated from runs 4 and 6) | Safer hints: accepted entries only (confidence ≥ 0.5), lemma only | 45.4 | 44.3 | 73.2 | 31.2 | — |
 
 ## Entries
 
@@ -38,6 +41,43 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Result:** lemma +10.8 points (paired bootstrap 95% CI +8.8 to +12.9), UPOS +10.5 (+8.5 to +12.8), FEATS +13.0 (+10.8 to +15.2), at the same speed.
 - **Takeaway:** showing the model the treebank's conventions is the biggest gain so far. Few-shot is the baseline the agent has to beat: **46.4% lemma accuracy**.
 
+### 5–6 · 2026-12-14/15 · Agent v0: the lexicon alone and as hints
+
+- **Agent run** (run-2026-12-13-04): 356 groups covering the 500 most frequent training forms gave 321 entries (3,116 forms). Decisions: 240 accepted, 22 accepted after revision, 94 kept as weak, none rejected. 5.6 h of Qwen time, 57 s per group.
+- **Lexicon alone:** it covers 64.0% of the dev-sample words. On those words: lemma 52.1% (copying them: 46.6%), UPOS 58.1%, FEATS 16.7%. On all words (the others copied): lemma 37.5%.
+- **Qwen + lexicon hints:** lemma 43.3%, 3.1 points below the few-shot baseline (paired bootstrap 95% CI −4.5 to −1.7); UPOS −9.2, FEATS −12.5.
+- **Why the hints hurt:** Qwen follows them almost blindly. When a hint's lemma is right, Qwen gets 99.9% of those words (88.1% without hints); when it is wrong, Qwen copies it 96% of the time (0.9% right, 22.3% without hints). On the words it covers, the lexicon is less accurate than Qwen alone (lemma 52.1% vs 56.6%, UPOS 58.1% vs 73.7%, FEATS 16.7% vs 39.2%). Entries kept as weak (confidence below 0.5) are much worse than accepted ones (lemma 28.3% vs 57.6%).
+- **Errors:** mostly treebank conventions for irregular function words, which raw text cannot teach: forms of the pronoun и (его, емоу, имъ, ихъ, ѩ → и; 78 dev words), сѧ/сѩ → себе (53), forms of бꙑти (бѣ, естъ, еси; 22), spelling conventions (ѣко → ꙗко, аште → аще, рѣсти → рещи) and abbreviations (г҃і → господь). Short forms are analysed alone, so Qwen never sees them next to the rest of their paradigm.
+- **Takeaway:** a resource only helps if it is more accurate than the model on the words it covers, because the model trusts it.
+- **Next (to decide, one change per version):** (a) seeded induction with Lucy's function-word seed (M1-A7, comparison M2-A7b), aimed at the largest error class; (b) hints with the lemma only, or only from accepted entries (no new agent run needed); (c) an agent step that merges entries of one paradigm (его, емоу, имъ → и).
+
+### 7 · 2026-12-15 · Safer hints, estimated without a new run
+
+- **Idea (option b):** give Qwen only the lemma of accepted entries (confidence 0.5 or more; the agent's weak entries all have 0.47 or less), so wrong UPOS and features from the lexicon can no longer hurt.
+- **Estimate instead of a 2.5 h run:** Qwen copies a hint's lemma almost always (entry 6), so its answer with a lemma-only hint is the lemma it gave in run 6; everything else is the few-shot answer of run 4. The UPOS and FEATS of run 4 are kept as they are, which is optimistic.
+- **Result:** lemma 45.4%, still 1.0 point below few-shot (paired bootstrap 95% CI −2.1 to +0.2). On the 1,349 dev words with an accepted hint, the hint's lemma is right 57.6% of the time and few-shot Qwen 59.8%. Where they disagree (422 words), the hint is right 19.7% of the time and Qwen 26.8%. Even the entries with confidence 1.0 only tie with Qwen (26.7% vs 24.1% where they disagree).
+- **Decision:** no run for (b). Filtering the hints cannot help while the lexicon's lemmas are no more accurate than Qwen's own; the lexicon itself has to improve: (a) the seeded version with Lucy's function words, and (c) a paradigm-merge step.
+
+## Translation (Old Church Slavonic → Russian)
+
+Scores on the same 20 dev verses of Lucy's parallel corpus (`data/parallel_ocs_ru_v3.jsonl`, dev split), computed by `evaluation/run_translation.py` with sacreBLEU 2.6.0 against the Russian Synodal Bible. Copying the Old Church Slavonic text unchanged scores **17.9 chrF** (the floor). "Untranslated" = translations closer to the Old Church Slavonic text than to the Russian reference.
+
+| # | Date | Run | What changed | chrF | BLEU | Untranslated | s / verse |
+|---|---|---|---|---|---|---|---|
+| T1 | 2026-12-15 | run-2026-12-15-01 | Qwen3-8B zero-shot, thinking off, prompt tr-v1 | 21.5 | 0.7 | 95% | 2.3 |
+| T2 | 2026-12-15 | run-2026-12-15-02 | Prompt tr-v2: write modern Russian, do not copy | 25.1 | 1.8 | 80% | 2.0 |
+| T3 | 2026-12-15 | run-2026-12-15-03 | tr-v2 + 5 fixed example pairs from train | **29.6** | **4.4** | 55% | 1.9 |
+| T4 | 2026-12-15 | run-2026-12-15-04 | tr-v2 zero-shot, thinking on | 31.6 | 5.5 | 50% | 154.0 |
+
+### T1–T4 · 2026-12-15 · Translation dev checks
+
+- **T1:** the pipeline works (every answer usable on the first try), but Qwen copied the Old Church Slavonic text back in 19 of 20 verses, sometimes changing a word or two, so it scored barely above the copy floor (21.5 vs 17.9 chrF).
+- **T2 – change:** prompt tr-v2 adds that the answer must use modern Russian words and spelling, and must not copy the text. **Result:** +3.6 chrF, untranslated 95% → 80%.
+- **T3 – change:** 5 example pairs from Lucy's train split (JHN.1.4 Zographensis; JHN.19.29, MAT.17.18 Marianus; PSA.140.5, PSA.82.9 Psalterium; 8–20 words, seed 42). **Result:** +4.5 chrF over T2, untranslated 55%, same speed.
+- **T4 – change:** thinking on, zero-shot. **Result:** chrF 31.6, close to T3 (on 20 verses a 2-point gap is too small to be sure), but 154 s per verse instead of 2 s: about 28 hours for the 653 test verses. Thinking helped the Gospels (untranslated 31%) but not the Psalms (86%). One verse took 12 minutes.
+- **Observations:** the Psalms are much harder than the Gospels in every setting (chrF 15–22 vs 24–36), and are copied more often. Some translations change the meaning (Ѡ҃че мои "my Father" → "мой сын", "my son"). No translation is a near-verbatim copy of the Synodal text, so no sign of a memorized Bible so far.
+- **Decision:** test baselines with prompt tr-v2 and thinking off, zero-shot and 5-shot (about 20 minutes each). Thinking is too slow for the test set.
+
 ## Decisions
 
 | Date | Decision | Who |
@@ -47,6 +87,8 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 | 2026-12-11 | Qwen3 thinking off (entries 1–2) | Proposed by Weronika to the group |
 | 2026-12-12 | Letter mapping for the normalized lemma score: variants of one sound merged (і/ꙇ → и, ы → ꙑ, ꙁ → з, ꙙ → ѧ, ѹ/ꙋ → оу), different sounds kept apart (ⱕ, ѡ, ѕ, ꙃ) | Lucy |
 | 2026-12-12 | Translation test set: `parallel_ocs_ru_v3`, 660 eligible records minus 7 length mismatches (`data/translation_test_exclusions.csv`) | Lucy, Weronika |
+| 2026-12-13 | Big-model baseline: Gemini 4 Hydrogen (`gemini-4-hydrogen`) through Google's free API, instead of GPT-5 (no free access). The teacher approved a strong commercial model (Gemini or ChatGPT by hand) and advised against gpt-oss-120b | Teacher, Weronika |
+| 2026-12-15 | Translation baselines: prompt tr-v2 (modern Russian, do not copy), thinking off, zero-shot and 5-shot on the 653 test verses. Thinking on: 154 s per verse, about 28 h for the test set, so not used (entries T1–T4) | Weronika |
 
 ## Adding an entry
 

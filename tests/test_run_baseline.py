@@ -141,6 +141,160 @@ class Choices(unittest.TestCase):
 
 
 
+def batch_answer(items, drop=()):
+    return json.dumps({"sentences": [
+        {"sent_id": sid, "words": [{"id": i, "form": f, "lemma": f, "upos": "NOUN", "feats": "_"}
+                                   for i, f in enumerate(forms, 1)]}
+        for sid, forms in items if sid not in drop]})
+
+
+ITEMS = [("1", ["а", "б"]), ("2", ["в"]), ("3", ["г", "д", "е"])]
+
+
+class Batches(unittest.TestCase):
+    def test_batch_prompt_keeps_v1_instructions(self):
+        p = rb.build_batch_prompt(ITEMS)
+        self.assertIn("Annotate every word of each Old Church Slavonic sentence below.", p)
+        self.assertIn('"lemma": its dictionary form', p)        # same word-level instructions as v1
+        self.assertIn('{"sentences": [{"sent_id": "...", "words"', p)
+        self.assertIn("Sentence 3 (3 words):\n1. г\n2. д\n3. е", p)
+        self.assertTrue(p.endswith("Answer:"))
+
+    def test_v1_prompt_is_unchanged(self):
+        self.assertTrue(rb.build_prompt(["а"]).startswith("Annotate every word of the Old Church Slavonic sentence below."))
+
+    def test_parse_batch_answer_checks_each_sentence(self):
+        text = json.dumps({"sentences": [
+            {"sent_id": "1", "words": json.loads(answer(2))["words"]},
+            {"sent_id": 3, "words": json.loads(answer(2))["words"]}]})   # sentence 3 has 3 words
+        ok, problems = rb.parse_batch_answer(text, ITEMS)
+        self.assertEqual(list(ok), ["1"])
+        self.assertEqual(problems, {"2": "missing from the answer", "3": "expected 3 entries, got 2"})
+        ok, problems = rb.parse_batch_answer("no json here", ITEMS)
+        self.assertEqual((ok, set(problems)), ({}, {"1", "2", "3"}))
+
+    def test_only_unusable_sentences_are_retried(self):
+        client, calls = fake_client([batch_answer(ITEMS, drop=("2",)), batch_answer([ITEMS[1]])])
+        results, requests = rb.annotate_batch(client, ITEMS, [], None, {})
+        self.assertTrue(all(results[sid] for sid, _ in ITEMS))
+        self.assertEqual([r["sent_ids"] for r in requests], [["1", "2", "3"], ["2"]])
+        self.assertIn("could not be used (2: missing from the answer)", calls[1]["messages"][-1]["content"])
+
+    def test_a_sentence_failing_twice_counts_as_failed(self):
+        client, _ = fake_client([batch_answer(ITEMS, drop=("3",)), batch_answer([])])
+        results, _ = rb.annotate_batch(client, ITEMS, [], None, {})
+        self.assertIsNone(results["3"])
+        self.assertIsNotNone(results["1"])
+
+    def test_an_error_retries_the_whole_batch(self):
+        client, _ = fake_client([TimeoutError("timed out"), batch_answer(ITEMS)])
+        results, requests = rb.annotate_batch(client, ITEMS, [], None, {})
+        self.assertTrue(all(results.values()))
+        self.assertIn("timed out", requests[0]["error"])
+
+
+class NoAnswerIsNotWrong(unittest.TestCase):
+    """A server that never answers is not the model answering badly (protocol, section 5)."""
+
+    def test_timeouts_twice_means_unanswered(self):
+        timeouts = [{"attempt": 1, "error": "TimeoutError"}, {"attempt": 2, "error": "TimeoutError"}]
+        self.assertEqual(rb.unanswered(["1"], {"1": timeouts}), ["1"])
+
+    def test_a_bad_answer_is_not_unanswered(self):
+        bad = [{"attempt": 1, "output": "nonsense", "error": "no JSON found in the answer"}]
+        self.assertEqual(rb.unanswered(["1"], {"1": bad}), [])
+
+    def test_a_late_answer_counts(self):
+        late = [{"attempt": 1, "error": "TimeoutError"}, {"attempt": 2, "output": "{}", "problems": {}}]
+        self.assertEqual(rb.unanswered(["1"], {"1": late}), [])
+
+    def test_batch_run_stops_and_saves_nothing_for_unanswered_sentences(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(rb, "RESULTS_DIR", Path(tmp) / "results"), \
+                mock.patch.object(rb, "LOGS_DIR", Path(tmp) / "logs"), \
+                mock.patch.dict("os.environ", {"FAKE_KEY_FOR_TESTS": "x"}), \
+                mock.patch.object(rb, "openai_transport", lambda *a, **k: (lambda payload: (_ for _ in ()).throw(TimeoutError("timed out")))):
+            if not (rb.UD_DIR / "cu_proiel-ud-dev.conllu").exists():
+                self.skipTest("UD files missing")
+            code = rb.main(["--backend", "gemini", "--api-key-env", "FAKE_KEY_FOR_TESTS", "--limit", "3", "--rpm", "0"])
+            self.assertEqual(code, 1)
+            run = next((Path(tmp) / "results").iterdir())
+            self.assertFalse((run / "predictions.jsonl").exists())     # nothing counted as wrong
+            self.assertEqual(len((run / "requests.jsonl").read_text().splitlines()), 2)   # but the tries are logged
+
+
+class GeminiTransport(unittest.TestCase):
+    """The API calls are faked: nothing is sent anywhere."""
+
+    def setUp(self):
+        self.sent, self.slept, self.replies = [], [], []
+        self._post, self._sleep = rb._post_json, rb._sleep
+        rb._sleep = self.slept.append
+
+        def fake_post(url, body, headers, timeout):
+            self.sent.append((url, body, headers))
+            reply = self.replies.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        rb._post_json = fake_post
+
+    def tearDown(self):
+        rb._post_json, rb._sleep = self._post, self._sleep
+
+    @staticmethod
+    def http_error(code, body):
+        import io
+        import urllib.error
+        return urllib.error.HTTPError("u", code, "err", {}, io.BytesIO(json.dumps(body).encode()))
+
+    OK = {"model": "gemini-x-001", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}],
+          "usage": {"prompt_tokens": 5, "completion_tokens": 7, "completion_tokens_details": {"reasoning_tokens": 3}}}
+
+    def call(self, **kw):
+        sink = {}
+        transport = rb.openai_transport("https://api.example/v1", "KEY", 30, sink, **kw)
+        return transport({"model": "gemini-x", "messages": [{"role": "user", "content": "hi"}],
+                          "temperature": 0.0, "max_tokens": 10}), sink
+
+    def test_defaults_are_left_to_the_model(self):
+        self.replies = [dict(self.OK)]
+        data, sink = self.call()
+        url, body, headers = self.sent[0]
+        self.assertEqual(url, "https://api.example/v1/chat/completions")
+        self.assertNotIn("temperature", body)
+        self.assertNotIn("reasoning_effort", body)
+        self.assertEqual(headers["Authorization"], "Bearer KEY")
+        self.assertEqual((sink["reasoning_tokens"], sink["model"], data["cost_usd"]), (3, "gemini-x-001", 0.0))
+
+    def test_settings_are_sent_when_chosen(self):
+        self.replies = [dict(self.OK)]
+        self.call(temperature=0.2, reasoning_effort="low")
+        self.assertEqual((self.sent[0][1]["temperature"], self.sent[0][1]["reasoning_effort"]), (0.2, "low"))
+
+    def test_per_minute_limit_is_waited_out(self):
+        self.replies = [self.http_error(429, {"error": {"details": [{"retryDelay": "5s"}]}}), dict(self.OK)]
+        self.call()
+        self.assertEqual(self.slept, [6.0])
+        self.assertEqual(len(self.sent), 2)
+
+    def test_daily_quota_stops_the_run(self):
+        self.replies = [self.http_error(429, {"error": {"details": [
+            {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}})]
+        with self.assertRaises(rb.QuotaExhausted):
+            self.call()
+
+    def test_wrong_key_stops_the_run(self):
+        self.replies = [self.http_error(401, {"error": {"message": "API key not valid"}})]
+        with self.assertRaises(rb.ModelUnavailable):
+            self.call()
+
+    def test_missing_key_is_explained(self):
+        self.assertEqual(rb.main(["--backend", "gemini", "--api-key-env", "NO_SUCH_KEY_FOR_TESTS"]), 2)
+
+
 DEV = REPO / "data" / "raw" / "ud" / "cu_proiel-ud-dev.conllu"
 
 

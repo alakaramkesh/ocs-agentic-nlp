@@ -63,14 +63,55 @@ python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run th
 | `--limit N` | all | Only N sentences, spread over the sample |
 | `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
 | `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
+| `--backend gemini` | ollama | The big-model baseline: Gemini through Google's free API (see below) |
+| `--batch N` | 1 (ollama), 10 (gemini) | Sentences per request |
+| `--rpm N` | none (ollama), 4 (gemini) | At most N requests per minute |
+| `--reasoning-effort low/medium/high` | the model's own | Gemini only |
 
 Each run writes `results/<run ID>/`: `config.json` (every setting, the system prompt, the few-shot IDs, Ollama version and model digest), `predictions.jsonl`, `raw.jsonl` (per sentence and attempt: the exact prompt sent, the raw answer, thinking, tokens and seconds), `scores.json` and `report.txt`.
 
 Runs made before 12 Dec 2026 did not save the prompt text. `python -m evaluation.reconstruct_prompts` rebuilds it exactly from `config.json` and `raw.jsonl` (same prompt version, words, few-shot IDs and retry feedback) into `prompts_reconstructed.jsonl`, marked `"reconstructed": true`. It never changes existing files. The run's events also go to `logs/<run ID>.jsonl`. An answer that isn't valid JSON with one entry per word is retried once with the problem explained; if it fails again, the sentence counts as wrong (protocol, section 5).
 
+### The big model: Gemini
+
+The teacher agreed (13 Dec 2026) to a strong commercial model instead of GPT-5, so the big-model baseline uses **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) through Google's free API. `gemini-3.8-flash` is also free and can be chosen with `--model`.
+
+1. Create a free API key in Google AI Studio (aistudio.google.com, "Get API key").
+2. Put it in the `.env` file of your **project folder** (the folder that contains `ocs-agentic-nlp`, outside the repository): one line `GEMINI_API_KEY=<your key>`. Never put the key in code, chats or shared documents.
+3. Run, for example:
+
+```
+python -m evaluation.run_baseline --backend gemini --limit 20     # quick test
+python -m evaluation.run_baseline --backend gemini --shots 0
+python -m evaluation.run_baseline --backend gemini --shots 5
+```
+
+The free tier limits requests per minute and per day, so the script sends 10 sentences per request (prompt `v1-batch`: the same instructions and examples as `v1`, with the sentences listed by ID) and waits between requests. A 300-sentence run is about 30 requests. If the daily quota runs out, the run stops and says so; continue it the next day with `--resume` (the quota resets at midnight Pacific time, 9:00 in Paris). Gemini's temperature and thinking are left at the model's defaults (Gemini 3 and later models always think), and the exact model version that answered is saved with every request in `requests.jsonl`. On the free tier, Google may use prompts to improve its products; the texts here are public.
+
 Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
 
 Tests: `python -m unittest tests.test_run_baseline -v` (a fake model, no Ollama needed).
+
+## Translation baselines (OCS → Russian)
+
+`run_translation.py` has a model translate each verse of Lucy's parallel corpus (`data/parallel_ocs_ru_v3.jsonl`) with no lexicon, and scores the translations against the Russian Synodal Bible with **chrF** (main score) and **BLEU**, computed with sacreBLEU (protocol, section 7). Install it once, with the `.venv` on: `pip install sacrebleu`.
+
+```
+python -m evaluation.run_translation --split dev --limit 20                     # quick check on dev verses
+python -m evaluation.run_translation --split test --confirm-test --shots 0      # Qwen, zero-shot
+python -m evaluation.run_translation --split test --confirm-test --shots 5      # Qwen, few-shot
+python -m evaluation.run_translation --backend gemini --split test --confirm-test --shots 0
+```
+
+- **Test set:** the 660 records that Lucy's script marks as eligible (only UD test sentences, no Codex Zographensis Matthew 6), minus the 7 length mismatches in `data/translation_test_exclusions.csv`: **653 verses** (390 Codex Marianus, 34 Codex Zographensis, 229 Psalterium Sinaiticum). All are biblical, so the scores are reported for the Gospels and the Psalms separately. There is no non-biblical test set yet.
+- **Few-shot examples:** fixed pairs from Lucy's train split (8–20 words, spread over the manuscripts, seed 42).
+- **The model sees only the Old Church Slavonic text**, never the verse reference. Gemini gets 40 verses per request, numbered 1, 2, 3…
+- **Memorization check:** the share of verses whose translation is a near-verbatim copy of the Synodal text (sentence chrF of 90 or more). A model that has memorized the Russian Bible produces many of these.
+- **Copy checks:** `copy chrF` is the floor, the score of the Old Church Slavonic text copied unchanged (the two languages share many letters, so copying alone gets about 18 chrF). `untranslated` is the share of translations closer to the Old Church Slavonic text than to the Russian reference. In the first dev check (prompt `tr-v1`, run-2026-12-15-01) qwen3:8b copied 19 of 20 verses; the default prompt `tr-v2` says plainly to write modern Russian and not copy. `--prompt tr-v1` keeps the old one; `--think on` switches on Qwen's thinking.
+- To rescore an old run with the current scorer, resume it: `--resume <run ID>` translates nothing again.
+- An unusable answer is retried once, then counts as an empty translation. An answer that never arrives stops the run; continue it with `--resume <run ID>`.
+
+Each run writes `results/<run ID>/`: `config.json` (settings, corpus checksum, verse IDs), `translations.jsonl` (source, reference, translation), `raw.jsonl` (prompts and raw answers), `requests.jsonl` (Gemini batches), `scores.json` and `report.txt` (with the sacreBLEU signatures).
 
 ## Prediction format
 
