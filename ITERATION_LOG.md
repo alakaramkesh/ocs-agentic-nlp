@@ -78,6 +78,19 @@ Scores on the same 20 dev verses of Lucy's parallel corpus (`data/parallel_ocs_r
 - **Observations:** the Psalms are much harder than the Gospels in every setting (chrF 15–22 vs 24–36), and are copied more often. Some translations change the meaning (Ѡ҃че мои "my Father" → "мой сын", "my son"). No translation is a near-verbatim copy of the Synodal text, so no sign of a memorized Bible so far.
 - **Decision:** test baselines with prompt tr-v2 and thinking off, zero-shot and 5-shot (about 20 minutes each). Thinking is too slow for the test set.
 
+### T5–T6 · 2026-12-15 · Translation baselines on the test set (used once)
+
+All 653 test verses (424 Gospels, 229 Psalms), prompt tr-v2, thinking off. Copying the text unchanged scores 17.7 chrF.
+
+| # | Run | Condition | chrF | BLEU | Gospels chrF | Psalms chrF | Untranslated | s / verse |
+|---|---|---|---|---|---|---|---|---|
+| T5 | run-2026-12-15-05 | Qwen3-8B zero-shot | 25.3 | 2.1 | 25.4 | 25.0 | 73.7% | 2.9 |
+| T6 | run-2026-12-15-06 | Qwen3-8B, 5 example pairs (as T3) | **30.0** | **5.5** | 31.0 | 27.8 | 44.3% | 2.7 |
+
+- **Result:** the examples add +4.6 chrF (paired bootstrap 95% CI +4.0 to +5.3) and +3.4 BLEU (+2.8 to +4.1); the gain is larger for the Gospels (+5.5) than for the Psalms (+2.8). Qwen still leaves 44% of the verses closer to the Old Church Slavonic than to the Russian.
+- **Memorization:** no verse is a near-verbatim copy of the Synodal text in either run.
+- **Note:** on the 20 dev verses the Psalms looked much harder than the Gospels; on the full test set the gap is small. 20 verses (7 Psalms) were enough to choose settings, not to estimate scores.
+
 ## Decisions
 
 | Date | Decision | Who |

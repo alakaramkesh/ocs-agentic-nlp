@@ -92,6 +92,18 @@ Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). I
 
 Tests: `python -m unittest tests.test_run_baseline -v` (a fake model, no Ollama needed).
 
+## Qwen with hints (lexicon or Lucy's seed)
+
+Two conditions add hints to the few-shot prompt, for the local model, one sentence per request:
+
+```
+python -m evaluation.run_baseline --shots 5 --lexicon results/run-2026-12-13-04/lexicon.jsonl   # agent's lexicon (prompt v1+lexicon)
+python -m evaluation.run_baseline --shots 5 --seed data/seed/grammar_sketch_v1.txt              # Lucy's seed (prompt v1+seed)
+```
+
+- **Lexicon hints:** for each word of the sentence that the agent's lexicon knows, its lemma, UPOS and features.
+- **Seed hints:** Lucy's grammar sketch of the most frequent function words (`data/seed/grammar_sketch_v1.txt`, 28 lines) and her 9 example analyses (`data/seed/grammar_sketch_v1_examples.tsv`), read by `agents/seed.py`. For each word of the sentence in the sketch: its lemma, its usual part of speech ("decide from the sentence"), and Lucy's note on its features. The sketch is human knowledge, given on purpose: it is the "seeded" condition. `config.json` records the checksums of both files, and a resumed run stops if they changed.
+
 ## Translation baselines (OCS → Russian)
 
 `run_translation.py` has a model translate each verse of Lucy's parallel corpus (`data/parallel_ocs_ru_v3.jsonl`) with no lexicon, and scores the translations against the Russian Synodal Bible with **chrF** (main score) and **BLEU**, computed with sacreBLEU (protocol, section 7). Install it once, with the `.venv` on: `pip install sacrebleu`.

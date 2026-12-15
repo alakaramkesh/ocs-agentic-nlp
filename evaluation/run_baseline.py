@@ -13,6 +13,7 @@ Full runs on the 300 dev sentences, zero-shot then few-shot:
 
     python -m evaluation.run_baseline --shots 0
     python -m evaluation.run_baseline --shots 5
+    python -m evaluation.run_baseline --shots 5 --seed data/seed/grammar_sketch_v1.txt   # Qwen + Lucy's seed
 
 The big-model baseline uses Gemini through Google's free API (key in .env as GEMINI_API_KEY).
 It sends 10 sentences per request and waits between requests, to stay inside the free limits:
@@ -53,6 +54,7 @@ if __package__ in (None, ""):  # allow `python evaluation/run_baseline.py`
 from evaluation import score as sc  # noqa: E402
 from evaluation.make_samples import allocate, manuscript_of  # noqa: E402
 from agents.lexicon import form_key, load_lexicon  # noqa: E402
+from agents.seed import load_seed, seed_hints, seed_info  # noqa: E402
 from tools.model_client import UnifiedModelClient  # noqa: E402
 from tools.run_logger import RunLogger  # noqa: E402
 
@@ -115,13 +117,15 @@ def gold_answer(sentence):
 
 
 LEXICON_PROMPT_VERSION = "v1+lexicon"
+SEED_PROMPT_VERSION = "v1+seed"
 HINTS_HEADER = ("Entries for some of these words from a lexicon that our agent built automatically from the "
                 "corpus. They may contain errors: use them as hints, not as answers.")
 
 
 def build_prompt(forms, examples=(), feedback=None, hints=None):
     """examples: list of training sentences (gold); feedback: (previous answer, what was wrong);
-    hints: [(word number, form, lexicon entry)] for the "Qwen + lexicon" condition (v1+lexicon)."""
+    hints: [(word number, form, lexicon entry)] for the "Qwen + lexicon" condition (v1+lexicon),
+    or a ready block of text for the "Qwen + seed" condition (v1+seed, agents/seed.py)."""
     parts = [INSTRUCTIONS.format(
         upos=", ".join(UPOS_TAGS),
         feats="; ".join(f"{name}={vals}" for name, vals in FEATURE_VALUES.items()))]
@@ -131,7 +135,9 @@ def build_prompt(forms, examples=(), feedback=None, hints=None):
             ex_forms = [w["form"] for w in ex["words"]]
             parts.append(f"Example {i} ({len(ex_forms)} words):\n{numbered(ex_forms)}\n"
                          f"Answer:\n{gold_answer(ex)}")
-    if hints:
+    if isinstance(hints, str):
+        parts.append(hints)
+    elif hints:
         parts.append(HINTS_HEADER + "\n" + "\n".join(
             f"{i}. {form} → lemma {h['lemma']}, {h['upos']}, {h['feats']}" for i, form, h in hints))
     parts.append(f"Sentence ({len(forms)} words):\n{numbered(forms)}")
@@ -605,6 +611,9 @@ def parse_args(argv):
     ap.add_argument("--no-schema", action="store_true", help="don't force the JSON shape (structured output)")
     ap.add_argument("--lexicon", metavar="LEXICON_JSONL",
                     help="Qwen + lexicon: add the entries of an agent lexicon as hints (ollama, one sentence per request)")
+    ap.add_argument("--seed", metavar="SKETCH",
+                    help="Qwen + seed: add Lucy's grammar sketch (data/seed/grammar_sketch_v1.txt) as hints "
+                         "(ollama, one sentence per request)")
     ap.add_argument("--resume", metavar="RUN_ID", help="continue a run that stopped halfway")
     return ap.parse_args(argv)
 
@@ -622,6 +631,13 @@ def main(argv=None):
             return 2
         if not Path(args.lexicon).exists():
             print(f"No lexicon at {args.lexicon}.")
+            return 2
+    if args.seed and not args.resume:
+        if args.backend != "ollama" or (args.batch or 1) != 1 or args.lexicon:
+            print("--seed works with the local model, one sentence per request, without --lexicon (the Qwen + seed condition).")
+            return 2
+        if not Path(args.seed).exists():
+            print(f"No grammar sketch at {args.seed}.")
             return 2
 
     logger = RunLogger(run_id=args.resume, logs_dir=LOGS_DIR)
@@ -672,9 +688,10 @@ def main(argv=None):
             "top_p": 0.95 if think else None, "top_k": 20 if think else None,
             "batch": batch, "rpm": rpm,
             "json_schema": not args.no_schema,
-            "prompt_version": (LEXICON_PROMPT_VERSION if args.lexicon else
+            "prompt_version": (LEXICON_PROMPT_VERSION if args.lexicon else SEED_PROMPT_VERSION if args.seed else
                                BATCH_PROMPT_VERSION if batch > 1 else PROMPT_VERSION),
             "lexicon": lexicon_info(args.lexicon) if args.lexicon else None,
+            "seed_sketch": seed_info(args.seed) if args.seed else None,
             "system_prompt": SYSTEM_PROMPT,
             "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
             "split": args.split, "sample_file": str(sample_file.relative_to(REPO)),
@@ -698,6 +715,13 @@ def main(argv=None):
                 if example_ids else [])
     pred_path, raw_path, req_path = run_dir / "predictions.jsonl", run_dir / "raw.jsonl", run_dir / "requests.jsonl"
     lexicon = load_lexicon(REPO / config["lexicon"]["path"]) if config.get("lexicon") else None
+    seed = None
+    if config.get("seed_sketch"):
+        now = seed_info(REPO / config["seed_sketch"]["path"])
+        if (now["sha1"], now["examples_sha1"]) != (config["seed_sketch"]["sha1"], config["seed_sketch"]["examples_sha1"]):
+            print("The grammar sketch changed since this run started; start a new run instead of resuming.")
+            return 2
+        seed = load_seed(REPO / config["seed_sketch"]["path"])
 
     sink = {}
     if backend == "gemini":
@@ -719,6 +743,8 @@ def main(argv=None):
     shots = f"few-shot ({len(examples)})" if examples else "zero-shot"
     if lexicon is not None:
         shots += f" + lexicon hints ({config['lexicon']['run']})"
+    if seed is not None:
+        shots += f" + Lucy's seed as hints ({config['seed_sketch']['rows']} lines)"
     mode = (f"{shots}, thinking {'on' if think else 'off'}" if backend == "ollama"
             else f"{shots}, {batch} sentences per request, at most {config['rpm']:g} requests per minute")
     print(f"{logger.run_id}: {model}, {mode}, {len(todo)} of {len(ids)} {split} sentences to do.")
@@ -732,6 +758,8 @@ def main(argv=None):
                 hints = None
                 if lexicon is not None:
                     hints = [(i, f, lexicon[form_key(f)]) for i, f in enumerate(forms, 1) if form_key(f) in lexicon]
+                elif seed is not None:
+                    hints = seed_hints(forms, seed)
                 words, attempts = annotate(client, forms, examples, think, temperature, sink,
                                            use_schema=use_schema, hints=hints)
                 if words is None and unanswered([sid], {sid: attempts}):

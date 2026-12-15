@@ -1,0 +1,46 @@
+{
+  "overall": {
+    "verses": 653,
+    "chrF": 29.96,
+    "BLEU": 5.52,
+    "copy_chrF": 17.69,
+    "copy_BLEU": 0.11,
+    "untranslated": 289,
+    "untranslated_share": 0.4426,
+    "empty": 0,
+    "near_verbatim": 0,
+    "near_verbatim_share": 0.0
+  },
+  "gospels": {
+    "verses": 424,
+    "chrF": 30.96,
+    "BLEU": 5.79,
+    "copy_chrF": 18.44,
+    "copy_BLEU": 0.12,
+    "untranslated": 192,
+    "untranslated_share": 0.4528,
+    "empty": 0,
+    "near_verbatim": 0,
+    "near_verbatim_share": 0.0
+  },
+  "psalms": {
+    "verses": 229,
+    "chrF": 27.83,
+    "BLEU": 4.9,
+    "copy_chrF": 16.1,
+    "copy_BLEU": 0.15,
+    "untranslated": 97,
+    "untranslated_share": 0.4236,
+    "empty": 0,
+    "near_verbatim": 0,
+    "near_verbatim_share": 0.0
+  },
+  "signatures": {
+    "chrF": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0",
+    "BLEU": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+  },
+  "run": {
+    "run_id": "run-2026-12-15-06",
+    "seconds_this_session": 1787.7
+  }
+}
