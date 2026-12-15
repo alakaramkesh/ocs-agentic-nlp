@@ -52,6 +52,7 @@ if __package__ in (None, ""):  # allow `python evaluation/run_baseline.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from evaluation import score as sc  # noqa: E402
 from evaluation.make_samples import allocate, manuscript_of  # noqa: E402
+from agents.lexicon import form_key, load_lexicon  # noqa: E402
 from tools.model_client import UnifiedModelClient  # noqa: E402
 from tools.run_logger import RunLogger  # noqa: E402
 
@@ -113,8 +114,14 @@ def gold_answer(sentence):
     return json.dumps({"words": words}, ensure_ascii=False)
 
 
-def build_prompt(forms, examples=(), feedback=None):
-    """examples: list of training sentences (gold); feedback: (previous answer, what was wrong)."""
+LEXICON_PROMPT_VERSION = "v1+lexicon"
+HINTS_HEADER = ("Entries for some of these words from a lexicon that our agent built automatically from the "
+                "corpus. They may contain errors: use them as hints, not as answers.")
+
+
+def build_prompt(forms, examples=(), feedback=None, hints=None):
+    """examples: list of training sentences (gold); feedback: (previous answer, what was wrong);
+    hints: [(word number, form, lexicon entry)] for the "Qwen + lexicon" condition (v1+lexicon)."""
     parts = [INSTRUCTIONS.format(
         upos=", ".join(UPOS_TAGS),
         feats="; ".join(f"{name}={vals}" for name, vals in FEATURE_VALUES.items()))]
@@ -124,6 +131,9 @@ def build_prompt(forms, examples=(), feedback=None):
             ex_forms = [w["form"] for w in ex["words"]]
             parts.append(f"Example {i} ({len(ex_forms)} words):\n{numbered(ex_forms)}\n"
                          f"Answer:\n{gold_answer(ex)}")
+    if hints:
+        parts.append(HINTS_HEADER + "\n" + "\n".join(
+            f"{i}. {form} → lemma {h['lemma']}, {h['upos']}, {h['feats']}" for i, form, h in hints))
     parts.append(f"Sentence ({len(forms)} words):\n{numbered(forms)}")
     if feedback:
         previous, problem = feedback
@@ -371,6 +381,16 @@ def ollama_info(host, model):
     return info
 
 
+def lexicon_info(path):
+    """What config.json records about the lexicon used for hints."""
+    import hashlib
+    path = Path(path).resolve()
+    data = path.read_bytes()
+    return {"path": str(path.relative_to(REPO)) if REPO in path.parents else str(path),
+            "run": path.parent.name, "sha1": hashlib.sha1(data).hexdigest(),
+            "entries": sum(1 for line in data.decode("utf-8").splitlines() if line.strip())}
+
+
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 
 
@@ -427,7 +447,10 @@ def openai_transport(base_url, api_key, timeout, sink, temperature=None, reasoni
                 if exc.code in (429, 500, 502, 503, 504) and attempt < max_waits:
                     delay = _retry_delay(detail, wait_seconds)
                     sink["waited"] = sink.get("waited", 0) + delay
-                    print(f"      (API busy or per-minute limit reached: waiting {delay:.0f} s)", flush=True)
+                    why = ("your per-minute limit was reached" if exc.code == 429 else
+                           "Google's servers are overloaded (\"high demand\")" if exc.code == 503 else
+                           f"server error {exc.code}")
+                    print(f"      ({why}: waiting {delay:.0f} s, try {attempt + 1} of {max_waits})", flush=True)
                     _sleep(delay)
                     continue
                 if exc.code in (400, 401, 403, 404):
@@ -451,13 +474,13 @@ def token_budget(n_words, think):
     return 256 + 100 * n_words + (8000 if think else 0)
 
 
-def annotate(client, forms, examples, think, temperature, sink, use_schema=True):
+def annotate(client, forms, examples, think, temperature, sink, use_schema=True, hints=None):
     """Ask the model about one sentence; retry once if the answer is unusable.
     -> (words or None, list of attempt records)."""
     attempts, feedback = [], None
     for attempt in (1, 2):
         sink.clear()
-        prompt = build_prompt(forms, examples, feedback)
+        prompt = build_prompt(forms, examples, feedback, hints)
         extra = {"format": answer_schema(len(forms))} if use_schema else {}
         record = {"attempt": attempt, "prompt": prompt}
         started = time.perf_counter()
@@ -525,6 +548,18 @@ def annotate_batch(client, items, examples, temperature, sink, schema_param=None
     return results, requests
 
 
+def unanswered(sent_ids, attempts_by_sid):
+    """Sentences whose last attempt got no answer at all (timeout, server error). They are not
+    counted as wrong (the protocol counts unusable answers, not missing ones): the run stops and
+    asks for them again on --resume."""
+    return [sid for sid in sent_ids if attempts_by_sid.get(sid) and "error" in attempts_by_sid[sid][-1]
+            and "output" not in attempts_by_sid[sid][-1]]
+
+
+class NoAnswer(ModelUnavailable):
+    """The model server gave no answer twice: stop, and ask again on --resume."""
+
+
 # ---------------------------------------------------------------------------
 # The run
 # ---------------------------------------------------------------------------
@@ -568,6 +603,8 @@ def parse_args(argv):
     ap.add_argument("--num-ctx", type=int, default=16384, help="context window in tokens (ollama)")
     ap.add_argument("--timeout", type=float, default=900, help="seconds before one request is given up")
     ap.add_argument("--no-schema", action="store_true", help="don't force the JSON shape (structured output)")
+    ap.add_argument("--lexicon", metavar="LEXICON_JSONL",
+                    help="Qwen + lexicon: add the entries of an agent lexicon as hints (ollama, one sentence per request)")
     ap.add_argument("--resume", metavar="RUN_ID", help="continue a run that stopped halfway")
     return ap.parse_args(argv)
 
@@ -578,6 +615,14 @@ def main(argv=None):
         print("The test sample is scored only twice in the whole project (baselines, final run).\n"
               "If that is what you are doing, add --confirm-test.")
         return 2
+
+    if args.lexicon and not args.resume:
+        if args.backend != "ollama" or (args.batch or 1) != 1:
+            print("--lexicon works with the local model, one sentence per request (the Qwen + lexicon condition).")
+            return 2
+        if not Path(args.lexicon).exists():
+            print(f"No lexicon at {args.lexicon}.")
+            return 2
 
     logger = RunLogger(run_id=args.resume, logs_dir=LOGS_DIR)
     run_dir = RESULTS_DIR / logger.run_id
@@ -627,7 +672,9 @@ def main(argv=None):
             "top_p": 0.95 if think else None, "top_k": 20 if think else None,
             "batch": batch, "rpm": rpm,
             "json_schema": not args.no_schema,
-            "prompt_version": BATCH_PROMPT_VERSION if batch > 1 else PROMPT_VERSION,
+            "prompt_version": (LEXICON_PROMPT_VERSION if args.lexicon else
+                               BATCH_PROMPT_VERSION if batch > 1 else PROMPT_VERSION),
+            "lexicon": lexicon_info(args.lexicon) if args.lexicon else None,
             "system_prompt": SYSTEM_PROMPT,
             "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
             "split": args.split, "sample_file": str(sample_file.relative_to(REPO)),
@@ -650,6 +697,7 @@ def main(argv=None):
     examples = ([sc.load_gold(UD_DIR / "cu_proiel-ud-train.conllu")[s] for s in example_ids]
                 if example_ids else [])
     pred_path, raw_path, req_path = run_dir / "predictions.jsonl", run_dir / "raw.jsonl", run_dir / "requests.jsonl"
+    lexicon = load_lexicon(REPO / config["lexicon"]["path"]) if config.get("lexicon") else None
 
     sink = {}
     if backend == "gemini":
@@ -669,6 +717,8 @@ def main(argv=None):
     done = read_done(pred_path)
     todo = [sid for sid in ids if sid not in done]
     shots = f"few-shot ({len(examples)})" if examples else "zero-shot"
+    if lexicon is not None:
+        shots += f" + lexicon hints ({config['lexicon']['run']})"
     mode = (f"{shots}, thinking {'on' if think else 'off'}" if backend == "ollama"
             else f"{shots}, {batch} sentences per request, at most {config['rpm']:g} requests per minute")
     print(f"{logger.run_id}: {model}, {mode}, {len(todo)} of {len(ids)} {split} sentences to do.")
@@ -679,8 +729,13 @@ def main(argv=None):
         if batch == 1 and backend == "ollama":
             for i, sid in enumerate(todo, 1):
                 forms = [w["form"] for w in gold[sid]["words"]]
+                hints = None
+                if lexicon is not None:
+                    hints = [(i, f, lexicon[form_key(f)]) for i, f in enumerate(forms, 1) if form_key(f) in lexicon]
                 words, attempts = annotate(client, forms, examples, think, temperature, sink,
-                                           use_schema=use_schema)
+                                           use_schema=use_schema, hints=hints)
+                if words is None and unanswered([sid], {sid: attempts}):
+                    raise NoAnswer(f"no answer for sentence {sid} after two tries ({attempts[-1]['error']})")
                 append_jsonl(raw_path, {"sent_id": sid, "n_words": len(forms), "ok": words is not None,
                                         "attempts": attempts})
                 append_jsonl(pred_path, {"sent_id": sid, "words": words} if words else {"sent_id": sid, "failed": True})
@@ -699,7 +754,11 @@ def main(argv=None):
                     first_request += 1
                     rec["request_id"] = first_request
                     append_jsonl(req_path, rec)
+                by_sid = {sid: [r for r in requests if sid in r["sent_ids"]] for sid, _ in items}
+                missing = set(unanswered([sid for sid, _ in items], by_sid))
                 for sid, forms in items:
+                    if sid in missing:
+                        continue                      # not saved: asked again on --resume
                     attempts = []
                     for rec in requests:
                         if sid in rec["sent_ids"]:
@@ -714,16 +773,21 @@ def main(argv=None):
                 secs = sum(r.get("seconds", 0) for r in requests)
                 retried = sum(1 for r in requests if r["attempt"] == 2 and "error" not in r)
                 note = f", {len(requests[-1]['sent_ids'])} retried" if retried else ""
+                note += f", {len(missing)} without an answer (asked again on --resume)" if missing else ""
                 counter = f"[{b}/{len(chunks)}]"
                 print(f"  {counter:>9} {len(items):>2} sentences {sum(len(f) for _, f in items):>4} words "
                       f"{secs:6.1f} s  {n_ok}/{len(items)} ok{note}", flush=True)
+                if missing:
+                    raise NoAnswer(f"the API gave no answer for {len(missing)} sentences after two tries "
+                                   "(timeouts or server errors). They are not counted as wrong")
     except QuotaExhausted as exc:
         print(f"\nStopped: {exc}. Nothing is lost: the quota resets at midnight Pacific time (9:00 in Paris).\n"
               f"Continue then with:  python -m evaluation.run_baseline --resume {logger.run_id}")
         logger.log_run_end(status="stopped", summary={"reason": str(exc)})
         return 1
     except ModelUnavailable as exc:
-        print(f"\nStopped: {exc}\nNothing is lost. Continue with:  python -m evaluation.run_baseline --resume {logger.run_id}")
+        later = " later (the server may be busy)" if isinstance(exc, NoAnswer) else ""
+        print(f"\nStopped: {exc}\nNothing is lost. Continue{later} with:  python -m evaluation.run_baseline --resume {logger.run_id}")
         logger.log_run_end(status="stopped", summary={"reason": str(exc)})
         return 1
     except KeyboardInterrupt:

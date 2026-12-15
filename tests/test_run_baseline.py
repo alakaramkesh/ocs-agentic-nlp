@@ -193,6 +193,38 @@ class Batches(unittest.TestCase):
         self.assertIn("timed out", requests[0]["error"])
 
 
+class NoAnswerIsNotWrong(unittest.TestCase):
+    """A server that never answers is not the model answering badly (protocol, section 5)."""
+
+    def test_timeouts_twice_means_unanswered(self):
+        timeouts = [{"attempt": 1, "error": "TimeoutError"}, {"attempt": 2, "error": "TimeoutError"}]
+        self.assertEqual(rb.unanswered(["1"], {"1": timeouts}), ["1"])
+
+    def test_a_bad_answer_is_not_unanswered(self):
+        bad = [{"attempt": 1, "output": "nonsense", "error": "no JSON found in the answer"}]
+        self.assertEqual(rb.unanswered(["1"], {"1": bad}), [])
+
+    def test_a_late_answer_counts(self):
+        late = [{"attempt": 1, "error": "TimeoutError"}, {"attempt": 2, "output": "{}", "problems": {}}]
+        self.assertEqual(rb.unanswered(["1"], {"1": late}), [])
+
+    def test_batch_run_stops_and_saves_nothing_for_unanswered_sentences(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(rb, "RESULTS_DIR", Path(tmp) / "results"), \
+                mock.patch.object(rb, "LOGS_DIR", Path(tmp) / "logs"), \
+                mock.patch.dict("os.environ", {"FAKE_KEY_FOR_TESTS": "x"}), \
+                mock.patch.object(rb, "openai_transport", lambda *a, **k: (lambda payload: (_ for _ in ()).throw(TimeoutError("timed out")))):
+            if not (rb.UD_DIR / "cu_proiel-ud-dev.conllu").exists():
+                self.skipTest("UD files missing")
+            code = rb.main(["--backend", "gemini", "--api-key-env", "FAKE_KEY_FOR_TESTS", "--limit", "3", "--rpm", "0"])
+            self.assertEqual(code, 1)
+            run = next((Path(tmp) / "results").iterdir())
+            self.assertFalse((run / "predictions.jsonl").exists())     # nothing counted as wrong
+            self.assertEqual(len((run / "requests.jsonl").read_text().splitlines()), 2)   # but the tries are logged
+
+
 class GeminiTransport(unittest.TestCase):
     """The API calls are faked: nothing is sent anywhere."""
 

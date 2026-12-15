@@ -1,0 +1,35 @@
+{
+  "run_id": "run-2026-12-13-04",
+  "task": "lexicon induction (agent)",
+  "agent_version": "v0",
+  "prompt_version": "agent-v0",
+  "system_prompt": "You are an expert in Old Church Slavonic morphology and in Universal Dependencies (UD) annotation, following the conventions of the UD Old Church Slavonic PROIEL treebank. You answer with JSON only.",
+  "started": "2026-12-13T13:43:07+00:00",
+  "model": "qwen3:8b",
+  "backend": "ollama /api/chat",
+  "host": "http://localhost:11434",
+  "think": false,
+  "temperature": 0.0,
+  "seed": 42,
+  "num_ctx": 16384,
+  "json_schema": true,
+  "forms_target": 500,
+  "max_candidates": 25,
+  "support_needed": 3,
+  "ending_share": 0.6,
+  "shots": 5,
+  "fewshot_ids": [
+    "306906",
+    "307149",
+    "244862",
+    "252838",
+    "39239"
+  ],
+  "data": "UD train, words only (UDLoader.to_agent_view)",
+  "model_info": {
+    "ollama_version": "0.40.21",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "quantization": "Q4_K_M",
+    "parameter_size": "8.2B"
+  }
+}

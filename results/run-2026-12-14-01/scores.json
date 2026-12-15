@@ -1,0 +1,218 @@
+{
+  "subsets": {
+    "overall": {
+      "sentences": 300,
+      "words": 2593,
+      "unscorable_gold_lemmas": 0,
+      "metrics": {
+        "lemma_strict": {
+          "accuracy": 0.4234,
+          "correct": 1098,
+          "total": 2593
+        },
+        "lemma_norm": {
+          "accuracy": 0.4331,
+          "correct": 1123,
+          "total": 2593
+        },
+        "upos": {
+          "accuracy": 0.6398,
+          "correct": 1659,
+          "total": 2593
+        },
+        "feats_all": {
+          "accuracy": 0.187,
+          "correct": 485,
+          "total": 2593
+        },
+        "feat_Case": {
+          "accuracy": 0.4315,
+          "correct": 1119,
+          "total": 2593
+        },
+        "feat_Number": {
+          "accuracy": 0.6599,
+          "correct": 1711,
+          "total": 2593
+        },
+        "feat_Gender": {
+          "accuracy": 0.7038,
+          "correct": 1825,
+          "total": 2593
+        },
+        "feat_Person": {
+          "accuracy": 0.6745,
+          "correct": 1749,
+          "total": 2593
+        },
+        "feat_Tense": {
+          "accuracy": 0.8311,
+          "correct": 2155,
+          "total": 2593
+        },
+        "feat_Mood": {
+          "accuracy": 0.8508,
+          "correct": 2206,
+          "total": 2593
+        },
+        "feat_Voice": {
+          "accuracy": 0.8828,
+          "correct": 2289,
+          "total": 2593
+        },
+        "feat_VerbForm": {
+          "accuracy": 0.8187,
+          "correct": 2123,
+          "total": 2593
+        }
+      }
+    },
+    "biblical": {
+      "sentences": 188,
+      "words": 1575,
+      "unscorable_gold_lemmas": 0,
+      "metrics": {
+        "lemma_strict": {
+          "accuracy": 0.4108,
+          "correct": 647,
+          "total": 1575
+        },
+        "lemma_norm": {
+          "accuracy": 0.421,
+          "correct": 663,
+          "total": 1575
+        },
+        "upos": {
+          "accuracy": 0.6476,
+          "correct": 1020,
+          "total": 1575
+        },
+        "feats_all": {
+          "accuracy": 0.1956,
+          "correct": 308,
+          "total": 1575
+        },
+        "feat_Case": {
+          "accuracy": 0.4317,
+          "correct": 680,
+          "total": 1575
+        },
+        "feat_Number": {
+          "accuracy": 0.6635,
+          "correct": 1045,
+          "total": 1575
+        },
+        "feat_Gender": {
+          "accuracy": 0.7086,
+          "correct": 1116,
+          "total": 1575
+        },
+        "feat_Person": {
+          "accuracy": 0.6584,
+          "correct": 1037,
+          "total": 1575
+        },
+        "feat_Tense": {
+          "accuracy": 0.833,
+          "correct": 1312,
+          "total": 1575
+        },
+        "feat_Mood": {
+          "accuracy": 0.8584,
+          "correct": 1352,
+          "total": 1575
+        },
+        "feat_Voice": {
+          "accuracy": 0.8921,
+          "correct": 1405,
+          "total": 1575
+        },
+        "feat_VerbForm": {
+          "accuracy": 0.8381,
+          "correct": 1320,
+          "total": 1575
+        }
+      }
+    },
+    "non_biblical": {
+      "sentences": 112,
+      "words": 1018,
+      "unscorable_gold_lemmas": 0,
+      "metrics": {
+        "lemma_strict": {
+          "accuracy": 0.443,
+          "correct": 451,
+          "total": 1018
+        },
+        "lemma_norm": {
+          "accuracy": 0.4519,
+          "correct": 460,
+          "total": 1018
+        },
+        "upos": {
+          "accuracy": 0.6277,
+          "correct": 639,
+          "total": 1018
+        },
+        "feats_all": {
+          "accuracy": 0.1739,
+          "correct": 177,
+          "total": 1018
+        },
+        "feat_Case": {
+          "accuracy": 0.4312,
+          "correct": 439,
+          "total": 1018
+        },
+        "feat_Number": {
+          "accuracy": 0.6542,
+          "correct": 666,
+          "total": 1018
+        },
+        "feat_Gender": {
+          "accuracy": 0.6965,
+          "correct": 709,
+          "total": 1018
+        },
+        "feat_Person": {
+          "accuracy": 0.6994,
+          "correct": 712,
+          "total": 1018
+        },
+        "feat_Tense": {
+          "accuracy": 0.8281,
+          "correct": 843,
+          "total": 1018
+        },
+        "feat_Mood": {
+          "accuracy": 0.8389,
+          "correct": 854,
+          "total": 1018
+        },
+        "feat_Voice": {
+          "accuracy": 0.8684,
+          "correct": 884,
+          "total": 1018
+        },
+        "feat_VerbForm": {
+          "accuracy": 0.7888,
+          "correct": 803,
+          "total": 1018
+        }
+      }
+    }
+  },
+  "checks": {
+    "sentences": 300,
+    "words": 2593,
+    "missing_predictions": 0,
+    "length_mismatches": 0,
+    "predictions_not_in_eval_set": 0
+  },
+  "run": {
+    "run_id": "run-2026-12-14-01",
+    "failed_sentences": 0,
+    "failed_ids": [],
+    "seconds_this_session": 8802.1
+  }
+}

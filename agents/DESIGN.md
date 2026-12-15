@@ -54,3 +54,25 @@ Qwen takes about 20–40 s per call, with 1–2 calls per group. So v0 processes
 1. **Lucy:** does the lexicon format in the store (lemma, part of speech, features, attested forms, analysis per form, Russian and English meaning, confidence, evidence) match your format (M1-A5)?
 2. **Everyone:** is a fixed step order fine for v0, with Qwen choosing its own tools as a later version to compare against?
 3. **Ala:** `CorpusSearch` matches forms that still carry titla and diacritics (the normalizer only applies NFC). The agent groups forms with the scorer's cleaning instead. Should that cleaning move into `tools/normalizer.py`, so all tools use it?
+
+## Running v0
+
+The code is in `agents/induce_lexicon.py` (the loop), `agents/score_lexicon.py` (lexicon alone) and `agents/lexicon.py` (reading and looking up a lexicon). Run from the repository folder, with the `.venv` on and the Ollama app open:
+
+```
+python -m agents.induce_lexicon --forms 500 --max-groups 5      # quick check: 5 groups, a few minutes
+python -m agents.induce_lexicon --forms 500                     # the real run: a few hours, best overnight
+python -m agents.induce_lexicon --resume <run ID>               # after a stop (Ctrl+C, sleep): nothing is lost
+python -m agents.score_lexicon <run ID>                         # condition 1: lexicon alone
+python -m evaluation.run_baseline --shots 5 --lexicon results/<run ID>/lexicon.jsonl   # condition 2: Qwen + lexicon (about 2 h)
+```
+
+Condition 2 is compared with the few-shot baseline (`run-2026-12-12-01`, 46.4% lemma accuracy). Each result gets a row in `ITERATION_LOG.md`.
+
+A run writes `results/<run ID>/`: `config.json`, `steps.jsonl` (for every group: the forms shown, each prompt and answer, the ending test, the decision), `lexicon.db` (Ala's store; not in git), `lexicon.jsonl` (the same entries as text) and, after scoring, `lexicon_scores.json`. Model calls, tool calls, hypotheses and lexicon changes are also logged in `logs/<run ID>.jsonl`.
+
+Details of v0, beyond the plan above:
+- Forms are compared with letters only, after the scorer's cleaning, so `емоу:` and `емоу` are one form. Forms of 3 letters or fewer (mostly function words) are analysed alone. A group shows at most 25 forms.
+- Each form gets one analysis, its most likely one; the lexicon keeps the evidence sentences of each form.
+- The ending test passes when at least 3 other stems take at least 60% of the proposed endings. If the revised answer still fails, the entry is kept with half its confidence; if Qwen gives no usable answer twice, the group is rejected and logged.
+- An entry with the same lemma and part of speech as an existing one is merged into it.

@@ -13,6 +13,8 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 2 | 2026-12-11 | run-2026-12-11-02 | Same 20 sentences, thinking on | 36.3 | 33.8 | 64.4 | 24.4 | 123.2 |
 | 3 | 2026-12-11 | run-2026-12-11-03 | Qwen3-8B zero-shot, thinking off | 35.6 | 31.0 | 62.7 | 18.2 | 23.0 |
 | 4 | 2026-12-12 | run-2026-12-12-01 | + 5 fixed few-shot examples from train | **46.4** | **44.7** | **73.2** | **31.2** | 25.4 |
+| 5 | 2026-12-14 | run-2026-12-13-04 | Agent v0 lexicon alone (words not in the lexicon are copied) | 37.5 | 35.6 | 49.0 | 12.3 | — |
+| 6 | 2026-12-15 | run-2026-12-14-01 | Qwen few-shot + agent v0 lexicon as hints | 43.3 | 42.3 | 64.0 | 18.7 | 29.3 |
 
 ## Entries
 
@@ -37,6 +39,16 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Change:** 5 annotated training sentences added to the prompt: 306906, 307149 (Psalterium Sinaiticum), 244862, 252838 (Codex Suprasliensis), 39239 (Codex Marianus). They are 5–10 words long, spread over the manuscripts and chosen once with seed 42.
 - **Result:** lemma +10.8 points (paired bootstrap 95% CI +8.8 to +12.9), UPOS +10.5 (+8.5 to +12.8), FEATS +13.0 (+10.8 to +15.2), at the same speed.
 - **Takeaway:** showing the model the treebank's conventions is the biggest gain so far. Few-shot is the baseline the agent has to beat: **46.4% lemma accuracy**.
+
+### 5–6 · 2026-12-14/15 · Agent v0: the lexicon alone and as hints
+
+- **Agent run** (run-2026-12-13-04): 356 groups covering the 500 most frequent training forms gave 321 entries (3,116 forms). Decisions: 240 accepted, 22 accepted after revision, 94 kept as weak, none rejected. 5.6 h of Qwen time, 57 s per group.
+- **Lexicon alone:** it covers 64.0% of the dev-sample words. On those words: lemma 52.1% (copying them: 46.6%), UPOS 58.1%, FEATS 16.7%. On all words (the others copied): lemma 37.5%.
+- **Qwen + lexicon hints:** lemma 43.3%, 3.1 points below the few-shot baseline (paired bootstrap 95% CI −4.5 to −1.7); UPOS −9.2, FEATS −12.5.
+- **Why the hints hurt:** Qwen follows them almost blindly. When a hint's lemma is right, Qwen gets 99.9% of those words (88.1% without hints); when it is wrong, Qwen copies it 96% of the time (0.9% right, 22.3% without hints). On the words it covers, the lexicon is less accurate than Qwen alone (lemma 52.1% vs 56.6%, UPOS 58.1% vs 73.7%, FEATS 16.7% vs 39.2%). Entries kept as weak (confidence below 0.5) are much worse than accepted ones (lemma 28.3% vs 57.6%).
+- **Errors:** mostly treebank conventions for irregular function words, which raw text cannot teach: forms of the pronoun и (его, емоу, имъ, ихъ, ѩ → и; 78 dev words), сѧ/сѩ → себе (53), forms of бꙑти (бѣ, естъ, еси; 22), spelling conventions (ѣко → ꙗко, аште → аще, рѣсти → рещи) and abbreviations (г҃і → господь). Short forms are analysed alone, so Qwen never sees them next to the rest of their paradigm.
+- **Takeaway:** a resource only helps if it is more accurate than the model on the words it covers, because the model trusts it.
+- **Next (to decide, one change per version):** (a) seeded induction with Lucy's function-word seed (M1-A7, comparison M2-A7b), aimed at the largest error class; (b) hints with the lemma only, or only from accepted entries (no new agent run needed); (c) an agent step that merges entries of one paradigm (его, емоу, имъ → и).
 
 ## Decisions
 
