@@ -6,7 +6,7 @@ from typing import Iterable, Literal
 
 from tools.normalizer import OCSNormalizer
 from tools.run_logger import RunLogger
-from tools.ud_loader import AgentSentence
+from tools.ud_loader import AgentSentence, ParallelPair
 
 MatchMode = Literal["exact", "prefix", "suffix", "contains"]
 VALID_MATCH_MODES: set[str] = {"exact", "prefix", "suffix", "contains"}
@@ -191,3 +191,56 @@ class CorpusSearch:
                 if key:
                     groups[key].add(surface)
         return {k: sorted(v) for k, v in sorted(groups.items())}
+    def attach_parallel_pairs(self, pairs: Iterable[ParallelPair]) -> None:
+        """Attach parallel pairs as translations and indexable parallel segments."""
+        pair_list = list(pairs)
+        self._parallel_pairs: list[ParallelPair] = getattr(self, "_parallel_pairs", [])
+        self._parallel_pairs.extend(pair_list)
+        for pair in pair_list:
+            self.translations[pair.pair_id] = pair.target_text
+
+    def search_parallel(
+        self,
+        query: str,
+        match_mode: MatchMode = "contains",
+        use_normalized: bool = True,
+        search_target: bool = False,
+        limit: int = 50,
+    ) -> list[dict[str, str]]:
+        """Search parallel pairs on source Church Slavonic text or target English text."""
+        if match_mode not in VALID_MATCH_MODES:
+            raise ValueError(f"Unsupported match_mode: {match_mode}")
+        if limit <= 0:
+            raise ValueError("limit must be a positive integer")
+
+        parallel_pairs: list[ParallelPair] = getattr(self, "_parallel_pairs", [])
+        results: list[dict[str, str]] = []
+        for pair in parallel_pairs:
+            target = (
+                pair.target_text
+                if search_target
+                else (pair.source_normalized if use_normalized else pair.source_raw)
+            )
+            if match_mode == "exact":
+                matched = target == query
+            elif match_mode == "prefix":
+                matched = target.startswith(query)
+            elif match_mode == "suffix":
+                matched = target.endswith(query)
+            else:
+                matched = query in target
+
+            if matched:
+                results.append(
+                    {
+                        "pair_id": pair.pair_id,
+                        "source_raw": pair.source_raw,
+                        "source_normalized": pair.source_normalized,
+                        "target_text": pair.target_text,
+                        "source_name": pair.source_name,
+                        "role": pair.role,
+                    }
+                )
+                if len(results) >= limit:
+                    break
+        return results
