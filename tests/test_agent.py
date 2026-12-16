@@ -1,4 +1,4 @@
-"""Tests for the agent v0 (agents/induce_lexicon.py), its lexicon scoring and the lexicon hints.
+"""Tests for the agent v0 and v1 (agents/induce_lexicon.py), its lexicon scoring and the lexicon hints.
 A tiny made-up corpus and a fake model: no Ollama and no UD files needed.
 
     python -m unittest tests.test_agent -v
@@ -151,6 +151,69 @@ class Loop(unittest.TestCase):
             b = agent.process("врагоу", {"врагъ", "врага"})["lemma_id"]
             self.assertEqual(a, b)
             self.assertEqual(len(tools.get_lexicon(a)["form_analyses"]), 4)
+
+
+SKETCH = ("Pronouns\n"
+          "Lemma\tUPOS\tExample surface forms\tExample features\n"
+          "и\tCCONJ\tи\t_\n"
+          "вꙑ\tPRON\tвꙑ, вамъ\tPerson=2, PronType=Prs; Number=Plur\n"
+          "въ\tADP\tвъ\t_\n")
+
+
+def toy_seed(tmp):
+    path = Path(tmp) / "sketch.txt"
+    path.write_text(SKETCH, encoding="utf-8")
+    (Path(tmp) / "sketch_examples.tsv").write_text("form\tlemma\tupos\tfeats\nвамъ\tвꙑ\tPRON\tCase=Dat|Number=Plur|Person=2|PronType=Prs\n",
+                                                  encoding="utf-8")
+    return il.load_seed(path)
+
+
+class Seeded(unittest.TestCase):
+    """v1: Lucy's sketch goes into the lexicon first and into every prompt."""
+
+    def test_seed_features_from_examples_or_note(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = toy_seed(tmp)
+        by_key = {form_key(e["form"]): e for e in seed["examples"]}
+        row = seed["rows"][1]
+        self.assertEqual(il.seed_feats(row, "вамъ", by_key), "Case=Dat|Number=Plur|Person=2|PronType=Prs")
+        self.assertEqual(il.seed_feats(row, "вꙑ", by_key), "Number=Plur|Person=2|PronType=Prs")
+        self.assertEqual(il.seed_feats(seed["rows"][0], "и", by_key), "_")
+
+    def test_seed_entries_are_fixed_and_covered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = toy_seed(tmp)
+            agent, tools, _ = make_agent([], tmp)
+            self.assertEqual(il.save_seed(tools, agent.index, seed), 3)
+            entries = tools.store.search_lexicon()
+            self.assertTrue(all(e["confidence"] == 1.0 and il.SEED_TAG in e["evidence_ids"] for e in entries))
+            covered = {a["key"] for e in entries for a in e["form_analyses"]}
+            self.assertEqual(covered, {"и", "вꙑ", "вамъ", "въ"})
+            self.assertEqual({a["source"] for e in entries for a in e["form_analyses"]}, {"seed"})
+            self.assertEqual(il.candidates(agent.index, "врагъ", covered)[0], "врагъ")
+
+    def test_sketch_is_in_every_prompt_only_when_seeded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = toy_seed(tmp)
+            agent, _, _ = make_agent([], tmp)
+            group = il.candidates(agent.index, "врагъ", set())
+            plain = il.build_prompt(agent.index, group, [], [])
+            seeded = il.build_prompt(agent.index, group, [], [], seed_text=il.seed_block(seed))
+        self.assertNotIn(il.SEED_INTRO, plain)
+        self.assertIn(il.SEED_INTRO, seeded)
+        self.assertIn("- вꙑ (PRON): вꙑ, вамъ; Person=2, PronType=Prs; Number=Plur", seeded)
+        self.assertIn("вамъ → вꙑ, PRON, Case=Dat|Number=Plur|Person=2|PronType=Prs", seeded)
+
+    def test_agent_forms_join_a_seed_word_and_keep_its_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = toy_seed(tmp)
+            agent, tools, _ = make_agent([reply(lemma="вꙑ", upos="PRON", forms=("врагъ",), endings=())], tmp)
+            agent.seed_text = il.seed_block(seed)
+            il.save_seed(tools, agent.index, seed)
+            agent.process("врагъ", {"и", "вꙑ", "вамъ", "въ"})
+            entry = [e for e in tools.store.search_lexicon() if e["lemma"] == "вꙑ"][0]
+            self.assertIn(il.SEED_TAG, entry["evidence_ids"])
+            self.assertEqual({a["source"] for a in entry["form_analyses"]}, {"seed", "agent"})
 
 
 class Scoring(unittest.TestCase):

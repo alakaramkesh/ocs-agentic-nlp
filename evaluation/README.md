@@ -64,7 +64,7 @@ python -m evaluation.run_baseline --resume run-2026-12-11-03 # continue a run th
 | `--split test --confirm-test` | dev | The test sample, which is scored only twice in the project |
 | `--no-schema` | off | Don't force the JSON shape (by default Ollama's structured output fixes the number of entries and the UPOS tags) |
 | `--backend gemini` | ollama | The big-model baseline: Gemini through Google's free API (see below) |
-| `--batch N` | 1 (ollama), 10 (gemini) | Sentences per request |
+| `--batch N` | 1 (ollama), 25 (gemini) | Sentences per request |
 | `--rpm N` | none (ollama), 4 (gemini) | At most N requests per minute |
 | `--reasoning-effort low/medium/high` | the model's own | Gemini only |
 
@@ -86,11 +86,23 @@ python -m evaluation.run_baseline --backend gemini --shots 0
 python -m evaluation.run_baseline --backend gemini --shots 5
 ```
 
-The free tier limits requests per minute and per day, so the script sends 10 sentences per request (prompt `v1-batch`: the same instructions and examples as `v1`, with the sentences listed by ID) and waits between requests. A 300-sentence run is about 30 requests. If the daily quota runs out, the run stops and says so; continue it the next day with `--resume` (the quota resets at midnight Pacific time, 9:00 in Paris). Gemini's temperature and thinking are left at the model's defaults (Gemini 3 and later models always think), and the exact model version that answered is saved with every request in `requests.jsonl`. On the free tier, Google may use prompts to improve its products; the texts here are public.
+The free tier allows few requests (gemini-4-hydrogen: 5 per minute, 20 per day), so the script sends 25 sentences per request (prompt `v1-batch`: the same instructions and examples as `v1`, with the sentences listed by ID; run-2026-12-13-03 used 10) and waits between requests. A 500-sentence run is 20 requests. When Google's servers are overloaded ("high demand"), the script waits 5 minutes once, then stops: failed tries also count against the 20 a day. Continue later with `--resume`. If the daily quota runs out, the run stops and says so; continue it the next day with `--resume` (the quota resets at midnight Pacific time, 9:00 in Paris). Gemini's temperature and thinking are left at the model's defaults (Gemini 3 and later models always think), and the exact model version that answered is saved with every request in `requests.jsonl`. On the free tier, Google may use prompts to improve its products; the texts here are public.
 
 Prompt version `v1` is in `run_baseline.py` (`SYSTEM_PROMPT`, `INSTRUCTIONS`). If you change the prompt, change `PROMPT_VERSION` too.
 
 Tests: `python -m unittest tests.test_run_baseline -v` (a fake model, no Ollama needed).
+
+## Qwen with hints (lexicon or Lucy's seed)
+
+Two conditions add hints to the few-shot prompt, for the local model, one sentence per request:
+
+```
+python -m evaluation.run_baseline --shots 5 --lexicon results/run-2026-12-13-04/lexicon.jsonl   # agent's lexicon (prompt v1+lexicon)
+python -m evaluation.run_baseline --shots 5 --seed data/seed/grammar_sketch_v1.txt              # Lucy's seed (prompt v1+seed)
+```
+
+- **Lexicon hints:** for each word of the sentence that the agent's lexicon knows, its lemma, UPOS and features.
+- **Seed hints:** Lucy's grammar sketch of the most frequent function words (`data/seed/grammar_sketch_v1.txt`, 28 lines) and her 9 example analyses (`data/seed/grammar_sketch_v1_examples.tsv`), read by `agents/seed.py`. For each word of the sentence in the sketch: its lemma, its usual part of speech ("decide from the sentence"), and Lucy's note on its features. The sketch is human knowledge, given on purpose: it is the "seeded" condition. `config.json` records the checksums of both files, and a resumed run stops if they changed.
 
 ## Translation baselines (OCS → Russian)
 
@@ -105,7 +117,7 @@ python -m evaluation.run_translation --backend gemini --split test --confirm-tes
 
 - **Test set:** the 660 records that Lucy's script marks as eligible (only UD test sentences, no Codex Zographensis Matthew 6), minus the 7 length mismatches in `data/translation_test_exclusions.csv`: **653 verses** (390 Codex Marianus, 34 Codex Zographensis, 229 Psalterium Sinaiticum). All are biblical, so the scores are reported for the Gospels and the Psalms separately. There is no non-biblical test set yet.
 - **Few-shot examples:** fixed pairs from Lucy's train split (8–20 words, spread over the manuscripts, seed 42).
-- **The model sees only the Old Church Slavonic text**, never the verse reference. Gemini gets 40 verses per request, numbered 1, 2, 3…
+- **The model sees only the Old Church Slavonic text**, never the verse reference. Gemini gets 60 verses per request, numbered 1, 2, 3…
 - **Memorization check:** the share of verses whose translation is a near-verbatim copy of the Synodal text (sentence chrF of 90 or more). A model that has memorized the Russian Bible produces many of these.
 - **Copy checks:** `copy chrF` is the floor, the score of the Old Church Slavonic text copied unchanged (the two languages share many letters, so copying alone gets about 18 chrF). `untranslated` is the share of translations closer to the Old Church Slavonic text than to the Russian reference. In the first dev check (prompt `tr-v1`, run-2026-12-15-01) qwen3:8b copied 19 of 20 verses; the default prompt `tr-v2` says plainly to write modern Russian and not copy. `--prompt tr-v1` keeps the old one; `--think on` switches on Qwen's thinking.
 - To rescore an old run with the current scorer, resume it: `--resume <run ID>` translates nothing again.

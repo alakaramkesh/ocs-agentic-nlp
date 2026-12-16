@@ -76,3 +76,18 @@ Details of v0, beyond the plan above:
 - Each form gets one analysis, its most likely one; the lexicon keeps the evidence sentences of each form.
 - The ending test passes when at least 3 other stems take at least 60% of the proposed endings. If the revised answer still fails, the entry is kept with half its confidence; if Qwen gives no usable answer twice, the group is rejected and logged.
 - An entry with the same lemma and part of speech as an existing one is merged into it.
+
+## v1: seeded with Lucy's grammar sketch (16 Dec)
+
+One change from v0, so that the pure and seeded lexicons can be compared (M2-A7b):
+
+- **Before the first group**, every word of Lucy's sketch (`data/seed/grammar_sketch_v1.txt`, 28 words, 76 form keys) is written to the lexicon with confidence 1. Each form analysis is marked `"source": "seed"`; its features are Lucy's full example analysis where she gave one, otherwise the `Name=Value` pairs of her note (`Person=1|PronType=Prs`). These forms count as covered, so the agent never analyses them again.
+- **In every prompt**, Qwen sees the sketch (each word, its usual part of speech, its forms and Lucy's note, plus her 9 example analyses) and is told to use its lemma and part of speech for forms of those words, including forms the sketch does not list (ѥ҅го, моѥго, сѫть). An agent entry with the same lemma and part of speech as a seed word is merged into it; its analyses are marked `"source": "agent"` with their own confidence.
+- **Data rule:** the sketch is a linguist's knowledge, written by Lucy from the UD train file. The agent still sees no dev or test sentence and no other annotations than the 5 fixed examples.
+
+```
+python -m agents.induce_lexicon --forms 500 --seed data/seed/grammar_sketch_v1.txt
+```
+
+Evaluation: the lexicon alone (`agents/score_lexicon.py`), and as hints for Qwen, against Qwen + the seed alone (55.7% lemma, entry 9 of the iteration log): the agent has to add something on top of the seed.
+

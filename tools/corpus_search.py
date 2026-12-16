@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from typing import Iterable, Literal
 
+from tools.normalizer import OCSNormalizer
 from tools.run_logger import RunLogger
 from tools.ud_loader import AgentSentence, ParallelPair
 
@@ -32,10 +33,12 @@ class CorpusSearch:
         sentences: Iterable[AgentSentence],
         translations: dict[str, str] | None = None,
         logger: RunLogger | None = None,
+        normalizer: OCSNormalizer | None = None,
     ) -> None:
         self.sentences: list[AgentSentence] = list(sentences)
         self.translations: dict[str, str] = dict(translations or {})
         self.logger = logger
+        self.normalizer = normalizer or OCSNormalizer()
 
     # Search for tokens matching a query by exact, prefix, suffix, or substring mode.
     def search(
@@ -168,6 +171,26 @@ class CorpusSearch:
                     counts[word[-suffix_len:]] += 1
         return dict(counts.most_common())
 
+    # Group distinct corpus forms by their canonical form_key for consistent indexing.
+    def group_by_form_key(self, use_normalized: bool = False) -> dict[str, list[str]]:
+        inputs = {"use_normalized": use_normalized}
+        if self.logger:
+            with self.logger.track_tool("group_by_form_key", inputs) as ctx:
+                result = self._run_group_by_form_key(use_normalized)
+                ctx["output"] = result
+                return result
+        return self._run_group_by_form_key(use_normalized)
+
+    # Build form_key-to-surface-forms groups across all loaded sentences.
+    def _run_group_by_form_key(self, use_normalized: bool) -> dict[str, list[str]]:
+        groups: dict[str, set[str]] = defaultdict(set)
+        for sent in self.sentences:
+            for tok in sent.tokens:
+                surface = tok.normalized_form if use_normalized else tok.form
+                key = self.normalizer.form_key(surface)
+                if key:
+                    groups[key].add(surface)
+        return {k: sorted(v) for k, v in sorted(groups.items())}
     def attach_parallel_pairs(self, pairs: Iterable[ParallelPair]) -> None:
         """Attach parallel pairs as translations and indexable parallel segments."""
         pair_list = list(pairs)

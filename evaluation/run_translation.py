@@ -296,7 +296,7 @@ def translate_batch(client, items, examples, temperature, sink, use_schema, inst
         started = time.perf_counter()
         try:
             resp = client.generate(prompt, system_prompt=SYSTEM_PROMPT, temperature=temperature or 0.0,
-                                   max_tokens=8000, extra_params=schema if use_schema else {})
+                                   max_tokens=24000, extra_params=schema if use_schema else {})
         except rb.ModelUnavailable:
             raise
         except Exception as exc:
@@ -330,9 +330,9 @@ def parse_args(argv):
     ap.add_argument("--shots", type=int, default=0, help="few-shot example pairs from the train split")
     ap.add_argument("--prompt", choices=sorted(PROMPTS), default=DEFAULT_PROMPT, help="prompt version (default %(default)s)")
     ap.add_argument("--think", choices=["on", "off"], default="off", help="Qwen3 thinking mode (ollama only)")
-    ap.add_argument("--batch", type=int, default=None, help="verses per request (default 1 ollama, 40 gemini)")
+    ap.add_argument("--batch", type=int, default=None, help="verses per request (default 1 ollama, 60 gemini)")
     ap.add_argument("--rpm", type=float, default=None, help="requests per minute (default: none ollama, 4 gemini)")
-    ap.add_argument("--timeout", type=float, default=900)
+    ap.add_argument("--timeout", type=float, default=1800, help="seconds before one request is given up")
     ap.add_argument("--no-schema", action="store_true")
     ap.add_argument("--resume", metavar="RUN_ID")
     return ap.parse_args(argv)
@@ -369,7 +369,7 @@ def main(argv=None):
                   "api_key_env": args.api_key_env if is_api else None,
                   "temperature": None if is_api else (0.6 if think else 0.0), "think": think, "num_ctx": 16384,
                   "top_p": 0.95 if think else None, "top_k": 20 if think else None,
-                  "batch": args.batch or (40 if is_api else 1), "rpm": args.rpm if args.rpm is not None else (4 if is_api else 0),
+                  "batch": args.batch or (60 if is_api else 1), "rpm": args.rpm if args.rpm is not None else (4 if is_api else 0),
                   "json_schema": not args.no_schema, "prompt_version": args.prompt,
                   "system_prompt": SYSTEM_PROMPT, "instructions": PROMPTS[args.prompt],
                   "corpus": str(CORPUS.relative_to(REPO)), "corpus_sha1": hashlib.sha1(CORPUS.read_bytes()).hexdigest(),

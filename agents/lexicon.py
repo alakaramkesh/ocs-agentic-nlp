@@ -20,7 +20,8 @@ def form_key(form):
 def load_lexicon(path):
     """lexicon.jsonl -> {form key: analysis}. When several entries claim the same form
     (homographs such as и 'and' / и 'him'), the one with the highest confidence wins,
-    then the one that saw the form most often."""
+    then the one that saw the form most often. A form analysis with its own confidence
+    (agent v1: seed forms 1.0, agent forms their own) uses it instead of the entry's."""
     index = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -29,8 +30,10 @@ def load_lexicon(path):
         for a in entry.get("form_analyses", []):
             key = a.get("key") or form_key(a["form"])
             candidate = {"lemma": entry["lemma"], "upos": a.get("upos") or entry["upos"],
-                         "feats": a.get("feats") or "_", "confidence": float(entry.get("confidence", 0)),
-                         "count": int(a.get("count", 0)), "lemma_id": entry.get("lemma_id")}
+                         "feats": a.get("feats") or "_",
+                         "confidence": float(a.get("confidence", entry.get("confidence", 0))),
+                         "count": int(a.get("count", 0)), "lemma_id": entry.get("lemma_id"),
+                         "source": a.get("source", "agent")}
             old = index.get(key)
             if old is None or (candidate["confidence"], candidate["count"]) > (old["confidence"], old["count"]):
                 index[key] = candidate

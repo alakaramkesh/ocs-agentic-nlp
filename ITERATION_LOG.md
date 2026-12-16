@@ -16,6 +16,9 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 5 | 2026-12-14 | run-2026-12-13-04 | Agent v0 lexicon alone (words not in the lexicon are copied) | 37.5 | 35.6 | 49.0 | 12.3 | — |
 | 6 | 2026-12-15 | run-2026-12-14-01 | Qwen few-shot + agent v0 lexicon as hints | 43.3 | 42.3 | 64.0 | 18.7 | 29.3 |
 | 7 | 2026-12-15 | — (estimated from runs 4 and 6) | Safer hints: accepted entries only (confidence ≥ 0.5), lemma only | 45.4 | 44.3 | 73.2 | 31.2 | — |
+| 8 | 2026-12-15 | run-2026-12-13-03 | Gemini 4 Hydrogen zero-shot, 10 sentences per request. **Only the first 160 dev sentences** (1,195 words): stopped to save the free quota | 87.0 | 80.9 | 93.6 | 72.5 | — |
+| 9 | 2026-12-15 | run-2026-12-15-07 | Qwen few-shot + Lucy's seed (grammar sketch v1) as hints | **55.7** | **54.5** | **77.7** | **40.5** | 31.5 |
+| 10 | 2026-12-16 | run-2026-12-16-02 | Gemini 4 Hydrogen few-shot, 25 sentences per request. **Check on 50 dev sentences** (365 words) before the test runs | 92.6 | 92.6 | 93.7 | 88.8 | 5.0 |
 
 ## Entries
 
@@ -58,6 +61,40 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Result:** lemma 45.4%, still 1.0 point below few-shot (paired bootstrap 95% CI −2.1 to +0.2). On the 1,349 dev words with an accepted hint, the hint's lemma is right 57.6% of the time and few-shot Qwen 59.8%. Where they disagree (422 words), the hint is right 19.7% of the time and Qwen 26.8%. Even the entries with confidence 1.0 only tie with Qwen (26.7% vs 24.1% where they disagree).
 - **Decision:** no run for (b). Filtering the hints cannot help while the lexicon's lemmas are no more accurate than Qwen's own; the lexicon itself has to improve: (a) the seeded version with Lucy's function words, and (c) a paradigm-merge step.
 
+### 8 · 2026-12-15 · Gemini zero-shot on 160 dev sentences
+
+- **Run:** gemini-4-hydrogen through Google's free API, zero-shot, 10 sentences per request (prompt v1-batch), temperature and reasoning left at the model's defaults. Stopped at 160 of 300 sentences (see the decision of 15 Dec).
+- **Result on those 160 sentences (1,195 words):** lemma 87.0% (normalized), 80.9% (strict), UPOS 93.6%, FEATS 72.5%. On the same sentences Qwen few-shot gets 47.7 / 45.4 / 74.6 / 30.7: Gemini is ahead by +39.3 lemma points (paired bootstrap 95% CI +36.7 to +42.2), +19.0 UPOS (+16.3 to +21.6) and +41.8 FEATS (+38.5 to +45.1), without any examples.
+- **Biblical vs non-biblical:** lemma 83.0% on the 66 biblical sentences, 89.5% on the 94 non-biblical ones (Qwen few-shot: 42.6% and 50.7%).
+- **Takeaway:** the large model already knows Old Church Slavonic and the treebank's conventions far better than the 8B model. The gap the agent can close for Qwen is large.
+
+### 9 · 2026-12-15 · Qwen + Lucy's seed as hints
+
+- **Change:** the few-shot prompt (run 4) plus hints from Lucy's grammar sketch v1 (28 frequent function words, made from the UD train file; prompt v1+seed): for each word of the sentence that is in the sketch, its lemma, its usual part of speech ("decide from the sentence") and Lucy's note on its features, plus her 9 example analyses.
+- **Result:** lemma 55.7% (+9.3 over few-shot, paired bootstrap 95% CI +7.8 to +10.7), strict 54.5% (+9.8), UPOS 77.7% (+4.5, +3.3 to +5.6), FEATS 40.5% (+9.3, +7.8 to +10.8). The estimate made before the run (entry 7 method) was 56.7%.
+- **Where the gain comes from:** only the 872 words in the sketch (a third of the dev words): lemma 67.2% → 94.8%, UPOS 76.9% → 89.1%, FEATS 53.6% → 77.4%. The other 1,721 words do not change (lemma 35.9% → 35.9%).
+- **Qwen follows the hints:** it took the hint's lemma for 96.6% of the words in the sketch. It also kept the hint's part of speech every time, even in the 95 cases where the context called for another one (for example и as ADV, ꙗко as ADV, тъ as DET): "decide from the sentence" did not work.
+- **Takeaway:** the first condition that clearly beats Qwen alone, and a strong reference for the agent: a 28-line human seed gives +9 points. The agent has to add something on the remaining two thirds of the words (content words, where Qwen gets 36% of lemmas), and the seeded agent has to beat 55.7%.
+
+### 10 · 2026-12-16 · Gemini few-shot check, 25 sentences per request
+
+- **Why:** before spending the free quota on the test baselines, check that 25 sentences per request (instead of 10) and the 5 few-shot examples work. 2 requests, after a first try at 9:37 stopped on "high demand".
+- **Result on 50 dev sentences (365 words):** lemma 92.6% (normalized and strict), UPOS 93.7%, FEATS 88.8%; every sentence answered, about 2 minutes per request.
+- **Few-shot vs zero-shot:** on the 27 sentences both Gemini runs share (167 words): lemma 92.8% vs 86.8%, strict 92.8% vs 80.8%, FEATS 86.8% vs 67.7%. The examples teach Gemini the treebank's conventions, as they did for Qwen. Too few words to give an interval; the test runs will say.
+- **Decision:** start the Gemini test baselines with these settings.
+
+## Test-set baselines (lemma, UPOS, FEATS; used once)
+
+The fixed test sample (`evaluation/samples/test_500.txt`: 500 sentences, 4,675 words; 310 biblical, 190 non-biblical), scored once for the baselines. Same settings as entries 3 and 4 (prompt v1, thinking off).
+
+| Run | Condition | Lemma (norm.) | Lemma (strict) | UPOS | FEATS all | Lemma biblical / non-biblical | s / sentence |
+|---|---|---|---|---|---|---|---|
+| run-2026-12-15-08 | Qwen3-8B zero-shot | 36.6 | 32.2 | 63.9 | 17.4 | 35.5 / 37.8 | 24.9 |
+| run-2026-12-16-01 | Qwen3-8B, 5 few-shot examples | **48.4** | **46.3** | **75.9** | **31.2** | 47.5 / 49.3 | 42.3 |
+
+- The examples add +11.8 lemma points (paired bootstrap 95% CI +10.3 to +13.2), +14.1 strict (+12.5 to +15.5), +12.0 UPOS (+10.5 to +13.4) and +13.8 FEATS (+12.1 to +15.6). The test scores are within 2 points of the dev ones (35.6 and 46.4), so the dev sample is a fair guide.
+- No failed sentences in either run. The few-shot run was slower than on dev (42.3 s per sentence against 25.4); it ran overnight.
+
 ## Translation (Old Church Slavonic → Russian)
 
 Scores on the same 20 dev verses of Lucy's parallel corpus (`data/parallel_ocs_ru_v3.jsonl`, dev split), computed by `evaluation/run_translation.py` with sacreBLEU 2.6.0 against the Russian Synodal Bible. Copying the Old Church Slavonic text unchanged scores **17.9 chrF** (the floor). "Untranslated" = translations closer to the Old Church Slavonic text than to the Russian reference.
@@ -78,6 +115,19 @@ Scores on the same 20 dev verses of Lucy's parallel corpus (`data/parallel_ocs_r
 - **Observations:** the Psalms are much harder than the Gospels in every setting (chrF 15–22 vs 24–36), and are copied more often. Some translations change the meaning (Ѡ҃че мои "my Father" → "мой сын", "my son"). No translation is a near-verbatim copy of the Synodal text, so no sign of a memorized Bible so far.
 - **Decision:** test baselines with prompt tr-v2 and thinking off, zero-shot and 5-shot (about 20 minutes each). Thinking is too slow for the test set.
 
+### T5–T6 · 2026-12-15 · Translation baselines on the test set (used once)
+
+All 653 test verses (424 Gospels, 229 Psalms), prompt tr-v2, thinking off. Copying the text unchanged scores 17.7 chrF.
+
+| # | Run | Condition | chrF | BLEU | Gospels chrF | Psalms chrF | Untranslated | s / verse |
+|---|---|---|---|---|---|---|---|---|
+| T5 | run-2026-12-15-05 | Qwen3-8B zero-shot | 25.3 | 2.1 | 25.4 | 25.0 | 73.7% | 2.9 |
+| T6 | run-2026-12-15-06 | Qwen3-8B, 5 example pairs (as T3) | **30.0** | **5.5** | 31.0 | 27.8 | 44.3% | 2.7 |
+
+- **Result:** the examples add +4.6 chrF (paired bootstrap 95% CI +4.0 to +5.3) and +3.4 BLEU (+2.8 to +4.1); the gain is larger for the Gospels (+5.5) than for the Psalms (+2.8). Qwen still leaves 44% of the verses closer to the Old Church Slavonic than to the Russian.
+- **Memorization:** no verse is a near-verbatim copy of the Synodal text in either run.
+- **Note:** on the 20 dev verses the Psalms looked much harder than the Gospels; on the full test set the gap is small. 20 verses (7 Psalms) were enough to choose settings, not to estimate scores.
+
 ## Decisions
 
 | Date | Decision | Who |
@@ -88,6 +138,8 @@ Scores on the same 20 dev verses of Lucy's parallel corpus (`data/parallel_ocs_r
 | 2026-12-12 | Letter mapping for the normalized lemma score: variants of one sound merged (і/ꙇ → и, ы → ꙑ, ꙁ → з, ꙙ → ѧ, ѹ/ꙋ → оу), different sounds kept apart (ⱕ, ѡ, ѕ, ꙃ) | Lucy |
 | 2026-12-12 | Translation test set: `parallel_ocs_ru_v3`, 660 eligible records minus 7 length mismatches (`data/translation_test_exclusions.csv`) | Lucy, Weronika |
 | 2026-12-13 | Big-model baseline: Gemini 4 Hydrogen (`gemini-4-hydrogen`) through Google's free API, instead of GPT-5 (no free access). The teacher approved a strong commercial model (Gemini or ChatGPT by hand) and advised against gpt-oss-120b | Teacher, Weronika |
+| 2026-12-15 | Seeded condition: Lucy's grammar sketch v1 (`data/seed/grammar_sketch_v1.txt`, 28 entries of frequent function words, plus 9 example analyses), made from the UD **train** file only. Used unchanged for the first seed run; v2 will add ꙗко as ADV next to SCONJ | Lucy |
+| 2026-12-15 | Gemini plan under the free quota (gemini-4-hydrogen: 5 requests per minute, 20 per day; failed "high demand" tries count too). The Flash models also allow 20 a day; Flash Lite (500 a day) is much weaker; Gemma 4 is an open model; DeepSeek's API has no free credit. So: keep Hydrogen, stop its dev runs (zero-shot at 160 sentences), check few-shot on 50 dev sentences, then the test baselines with 25 sentences (lemma) and 60 verses (translation) per request, about 64 requests. After 2 "high demand" tries the run stops and is resumed later | Weronika |
 | 2026-12-15 | Translation baselines: prompt tr-v2 (modern Russian, do not copy), thinking off, zero-shot and 5-shot on the 653 test verses. Thinking on: 154 s per verse, about 28 h for the test set, so not used (entries T1–T4) | Weronika |
 
 ## Adding an entry

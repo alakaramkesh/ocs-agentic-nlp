@@ -1,0 +1,36 @@
+Frequent function words
+Lemma	UPOS	Example surface forms	Example features
+и	CCONJ	и҅, ꙇ, и, і, ї	_
+нъ	CCONJ	нъ, нь, нь҆	_
+ꙗко	SCONJ	ѣко, ꙗ҅ко, ꙗко	_
+да	SCONJ	да	_
+аще	SCONJ	а҅ште, аште, аще	_
+не	ADV	не, Не	Polarity=Neg
+же	ADV	же	_
+бо	ADV	бо	_
+въ	ADP	въ, вь, во	_
+отъ	ADP	отъ, о҅тъ	_
+на	ADP	на	_
+къ	ADP	къ	_
+съ	ADP	съ, со	_
+о	ADP	о, о҅	_
+по	ADP	по	_
+
+Pronouns
+Lemma	UPOS	Example surface forms	Example features
+азъ	PRON	азъ, мѩ, мѧ, ми, мене	Person=1, PronType=Prs; Case/Number vary
+тꙑ	PRON	тꙑ, тебѣ, тебе, ти, тѩ	Person=2, PronType=Prs; Case/Number vary
+вꙑ	PRON	вꙑ, вамъ, васъ	Person=2, PronType=Prs; Number=Plur
+себе	PRON	сꙙ, сѧ, сѩ, сⱕ, себѣ	Person=3, PronType=Prs, Reflex=Yes
+и	PRON	его, емоу, имъ, ихъ	Person=3, PronType=Prs; Case/Gender/Number vary
+иже	PRON	и҅же, ѥ҅же, ѥ҅гоже, еже	PronType=Rel; Case/Gender/Number vary
+сь	PRON	се, сего, сь	Case/Gender/Number vary
+тъ	PRON	тъ, то, того, томоу	Case/Gender/Number vary
+
+Auxiliary and possessive determiners
+Lemma	UPOS	Example surface forms	Example features
+бꙑти	AUX	естъ, ѥ҅стъ, бѣ, бꙑстъ, бѫдетъ, сѫтъ, еси	Tense, Person, Number, Mood, VerbForm, Voice; sometimes Aspect
+мои	DET	моѣ, моі, моѭ, мое, моего	Person=1, Poss=Yes; Case/Gender/Number vary
+твои	DET	твоѣ, твое, твоѭ, твоего	Person=2, Poss=Yes; Case/Gender/Number vary
+свои	DET	своѭ, своего, свои, своихъ	Poss=Yes, Reflex=Yes; Case/Gender/Number vary
+вьсь	DET	вьси, вьсі, вьсѣ, вьсѣмъ	Case/Gender/Number vary
