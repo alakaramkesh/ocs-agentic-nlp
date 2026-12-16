@@ -19,6 +19,8 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 8 | 2026-12-15 | run-2026-12-13-03 | Gemini 4 Hydrogen zero-shot, 10 sentences per request. **Only the first 160 dev sentences** (1,195 words): stopped to save the free quota | 87.0 | 80.9 | 93.6 | 72.5 | — |
 | 9 | 2026-12-15 | run-2026-12-15-07 | Qwen few-shot + Lucy's seed (grammar sketch v1) as hints | **55.7** | **54.5** | **77.7** | **40.5** | 31.5 |
 | 10 | 2026-12-16 | run-2026-12-16-02 | Gemini 4 Hydrogen few-shot, 25 sentences per request. **Check on 50 dev sentences** (365 words) before the test runs | 92.6 | 92.6 | 93.7 | 88.8 | 5.0 |
+| 11 | 2026-12-16 | run-2026-12-16-03 | Agent v1 (seeded with Lucy's sketch) lexicon alone (words not in the lexicon are copied) | 49.6 | 48.0 | 62.2 | 32.6 | — |
+| 12 | 2026-12-16 | run-2026-12-16-05 | Qwen few-shot + Lucy's seed + agent v1 lexicon as hints (v1+seed+lexicon) | 54.4 | 53.7 | 76.1 | 37.1 | 27.1 |
 
 ## Entries
 
@@ -82,6 +84,24 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Result on 50 dev sentences (365 words):** lemma 92.6% (normalized and strict), UPOS 93.7%, FEATS 88.8%; every sentence answered, about 2 minutes per request.
 - **Few-shot vs zero-shot:** on the 27 sentences both Gemini runs share (167 words): lemma 92.8% vs 86.8%, strict 92.8% vs 80.8%, FEATS 86.8% vs 67.7%. The examples teach Gemini the treebank's conventions, as they did for Qwen. Too few words to give an interval; the test runs will say.
 - **Decision:** start the Gemini test baselines with these settings.
+
+### 11 · 2026-12-16 · Agent v1: seeded with Lucy's sketch
+
+- **Change from v0 (one):** Lucy's sketch (28 words, 76 form keys) is written to the lexicon first, as fixed entries, and shown to Qwen in every prompt with the instruction to use its lemmas and parts of speech, also for forms it does not list (agents/DESIGN.md, "v1").
+- **Run** (run-2026-12-16-03): 299 groups; 195 accepted, 20 accepted after revision, 84 kept as weak, none rejected. 279 entries, 3,091 forms; all 500 target forms covered. 5.4 h, 65 s per group (v0: 57 s; the prompts are longer).
+- **Lexicon alone:** coverage 64.0% of the dev words, as v0. On those words: lemma 71.1% (v0: 52.1%), UPOS 78.8% (58.1%), FEATS 48.5%. On all words, the others copied: lemma 49.6% (v0: 37.5%), above Qwen few-shot (46.4%).
+- **But the gain is the seed's.** Seed forms (872 dev words): lemma 97.8%. The agent's own forms (787 words): lemma 41.4%, against 45.1% for Qwen few-shot on the same words; UPOS 67.5% against 70.4%. Confidence does not separate them (41.4% → 42.4% above 0.5).
+- **New error: seed attraction.** 139 agent forms were attached to Lucy's words, many of them wrongly, because the groups are built by shared first letters and the prompt says to use her lemmas for unlisted forms: е҅гоуптъ ("Egypt") → иже, с҃нъ ("son") → съ, къто ("who") → тъ, и҅ли ("or") → и, нꙑ ("us") → вꙑ.
+- **Estimate for Qwen + seed + v1 lexicon** (method of entry 7, from run 9): lemma 54.1%, 1.5 points below Qwen + seed alone (95% CI −2.6 to −0.5). The real run follows.
+- **Next (v2, to decide):** keep unlisted forms from joining a seed word unless the corpus supports it; give the agent more context per form than Qwen gets in one sentence, or the hints cannot beat Qwen.
+
+### 12 · 2026-12-16 · Qwen + seed + agent v1 lexicon
+
+- **Condition:** the few-shot prompt with Lucy's hints for the words in her sketch and the agent v1 lexicon's entries for the other words (all entries, as in run 6; prompt v1+seed+lexicon).
+- **Result:** lemma 54.4%, strict 53.7%, UPOS 76.1%, FEATS 37.1%. Estimated before the run: 54.1%.
+- **Against Qwen + seed alone (run 9):** lemma −1.3 (paired bootstrap 95% CI −2.5 to −0.2), UPOS −1.6 (−2.7 to −0.2), FEATS −3.4 (−4.7 to −2.2). The agent's own entries still lower the score: they are less accurate than Qwen on the words they cover (entry 11), and Qwen copies them.
+- **Pure vs seeded (M2-A7b):** with the seed, the agent's lexicon as hints scores 54.4% against 43.3% for the pure v0 (+11.1, +9.5 to +12.7), and +7.9 over Qwen few-shot (+6.2 to +9.6). All of that gain comes from the seed's 28 words.
+- **Takeaway:** the agent's own analyses must beat Qwen's before they can help as hints. v2 should fix the seed attraction and give the agent more evidence per form than Qwen sees in one sentence.
 
 ## Test-set baselines (lemma, UPOS, FEATS; used once)
 

@@ -1,0 +1,44 @@
+{
+  "run_id": "run-2026-12-16-03",
+  "task": "lexicon induction (agent)",
+  "agent_version": "v1-seeded",
+  "prompt_version": "agent-v1-seeded",
+  "system_prompt": "You are an expert in Old Church Slavonic morphology and in Universal Dependencies (UD) annotation, following the conventions of the UD Old Church Slavonic PROIEL treebank. You answer with JSON only.",
+  "seed_sketch": {
+    "path": "data/seed/grammar_sketch_v1.txt",
+    "sha1": "0fa2a95f6669049cb3f772ff38d616d9f9aefcc6",
+    "examples_path": "data/seed/grammar_sketch_v1_examples.tsv",
+    "examples_sha1": "d8dc5109833b11da6b12cf72f158a8eb2aaad861",
+    "rows": 28,
+    "forms": 76,
+    "examples": 9
+  },
+  "started": "2026-12-16T10:15:41+00:00",
+  "model": "qwen3:8b",
+  "backend": "ollama /api/chat",
+  "host": "http://localhost:11434",
+  "think": false,
+  "temperature": 0.0,
+  "seed": 42,
+  "num_ctx": 16384,
+  "json_schema": true,
+  "forms_target": 500,
+  "max_candidates": 25,
+  "support_needed": 3,
+  "ending_share": 0.6,
+  "shots": 5,
+  "fewshot_ids": [
+    "306906",
+    "307149",
+    "244862",
+    "252838",
+    "39239"
+  ],
+  "data": "UD train, words only (UDLoader.to_agent_view) + Lucy's grammar sketch",
+  "model_info": {
+    "ollama_version": "0.40.21",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "quantization": "Q4_K_M",
+    "parameter_size": "8.2B"
+  }
+}

@@ -344,6 +344,9 @@ def main(argv=None):
         print("The translation test set is used once for the baselines and once for the final run.\n"
               "If that is what you are doing, add --confirm-test. For a quick check use --split dev.")
         return 2
+    if args.backend == "gemini" and args.think == "on" and not args.resume:
+        print("--think is for Qwen (ollama) only; Gemini always reasons.")
+        return 2
     logger = RunLogger(run_id=args.resume, logs_dir=rb.LOGS_DIR)
     run_dir = rb.RESULTS_DIR / logger.run_id
     records = load_corpus()
@@ -355,9 +358,6 @@ def main(argv=None):
         print(f"Resuming {logger.run_id}; its settings come from config.json.")
     else:
         is_api = args.backend == "gemini"
-        if is_api and args.think == "on":
-            print("--think is for Qwen (ollama) only; Gemini always reasons.")
-            return 2
         think = None if is_api else args.think == "on"
         chosen = select(records, args.split, load_exclusions())
         if args.limit:
