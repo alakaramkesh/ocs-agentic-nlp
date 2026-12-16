@@ -1,10 +1,12 @@
 ﻿from pathlib import Path
 
+import pytest
+
 from tools.artefact_store import ArtefactStore
 from tools.artefact_tools import ArtefactTools
 from tools.code_sandbox import CodeSandbox
 from tools.corpus_search import CorpusSearch
-from tools.mcp_server import MCPToolServer
+from tools.mcp_server import MCPToolServer, _serialize_value, create_default_mcp_server
 from tools.rule_validator import RuleValidator
 from tools.run_logger import RunLogger
 from tools.ud_loader import UDLoader
@@ -16,31 +18,49 @@ SAMPLE_CONLLU = """# sent_id = s-1
 """
 
 
-# Verify MCP server lists expected tools, executes calls safely, and logs invocations.
-def test_mcp_server_tool_listing_and_calls(tmp_path: Path) -> None:
+# Build a fresh MCPToolServer instance and clean resources for tests.
+def _make_server(tmp_path: Path) -> tuple[MCPToolServer, ArtefactStore, RunLogger]:
     loader = UDLoader()
     agent_sents = loader.to_agent_view(loader.parse_conllu(SAMPLE_CONLLU, split="train"))
-    logger = RunLogger(run_id="run-2026-12-10-01", logs_dir=tmp_path)
+    logger = RunLogger(run_id="run-2026-12-16-01", logs_dir=tmp_path)
     store = ArtefactStore(db_path=tmp_path / "mcp_artefacts.db")
+    server = MCPToolServer(
+        corpus_search=CorpusSearch(agent_sents),
+        code_sandbox=CodeSandbox(timeout_seconds=2.0),
+        rule_validator=RuleValidator(),
+        artefact_tools=ArtefactTools(store=store),
+        logger=logger,
+    )
+    return server, store, logger
+
+
+# Verify MCP server lists expected tools with schemas, executes calls safely, and logs invocations.
+def test_mcp_server_tool_listing_and_calls(tmp_path: Path) -> None:
+    server, store, logger = _make_server(tmp_path)
 
     try:
-        server = MCPToolServer(
-            corpus_search=CorpusSearch(agent_sents),
-            code_sandbox=CodeSandbox(timeout_seconds=2.0),
-            rule_validator=RuleValidator(),
-            artefact_tools=ArtefactTools(store=store),
-            logger=logger,
-        )
-
-        tool_names = [t["name"] for t in server.list_tools()]
+        tools = server.list_tools()
+        tool_names = [t["name"] for t in tools]
+        assert tool_names == sorted(tool_names)
         assert "corpus_search" in tool_names
+        assert "group_by_form_key" in tool_names
         assert "run_code" in tool_names
         assert "validate_rule" in tool_names
         assert "add_or_update_lexicon" in tool_names
 
+        corpus_meta = next(t for t in tools if t["name"] == "corpus_search")
+        assert "query" in corpus_meta["arguments"]
+        assert "query" in corpus_meta["input_schema"]["required"]
+
         search_res = server.call_tool("corpus_search", {"query": "омь", "match_mode": "suffix"})
         assert search_res["ok"] is True
+        assert search_res["error"] is None
         assert len(search_res["result"]) == 2
+
+        grouped_res = server.call_tool("group_by_form_key", {})
+        assert grouped_res["ok"] is True
+        assert grouped_res["result"]["градомь"] == ["градомь"]
+        assert grouped_res["result"]["домомь"] == ["домомь"]
 
         lex_res = server.call_tool(
             "add_or_update_lexicon",
@@ -51,8 +71,53 @@ def test_mcp_server_tool_listing_and_calls(tmp_path: Path) -> None:
 
         unknown_res = server.call_tool("non_existent_tool", {})
         assert unknown_res["ok"] is False
+        assert unknown_res["result"] is None
         assert "Unknown tool" in (unknown_res["error"] or "")
 
-        assert len(logger.read_events()) == 3
+        assert len(logger.read_events()) == 4
     finally:
         store.close()
+
+
+# Verify tool handler exceptions, missing mcp runtime error, and nested serialization.
+def test_mcp_server_error_handling_and_serialization(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server, store, _ = _make_server(tmp_path)
+
+    try:
+        missing_arg_res = server.call_tool("corpus_search", {})
+        assert missing_arg_res["ok"] is False
+        assert missing_arg_res["result"] is None
+        assert "KeyError" in (missing_arg_res["error"] or "")
+
+        monkeypatch.setattr("tools.mcp_server.FastMCP", None)
+        with pytest.raises(RuntimeError, match="mcp"):
+            server.build_fastmcp_server()
+        with pytest.raises(RuntimeError, match="mcp"):
+            server.run()
+
+        nested = {
+            "items": [server.corpus_search.sentences[0].tokens[0]],
+            "pair": (1, 2),
+        }
+        serialized = _serialize_value(nested)
+        assert serialized["pair"] == [1, 2]
+        assert serialized["items"][0]["form"] == "градомь"
+    finally:
+        store.close()
+
+
+# Verify default server factory initializes clean SQLite store and logs directory.
+def test_create_default_mcp_server(tmp_path: Path) -> None:
+    server, store = create_default_mcp_server(
+        ud_path=tmp_path / "missing.conllu",
+        db_path=tmp_path / "default_artefacts.db",
+        logs_dir=tmp_path / "logs",
+    )
+    try:
+        assert len(server.list_tools()) >= 15
+        assert server.corpus_search.sentences == []
+    finally:
+        if store is not None:
+            store.close()
