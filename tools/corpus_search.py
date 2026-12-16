@@ -39,6 +39,7 @@ class CorpusSearch:
         self.translations: dict[str, str] = dict(translations or {})
         self.logger = logger
         self.normalizer = normalizer or OCSNormalizer()
+        self._parallel_pairs: list[ParallelPair] = []
 
     # Search for tokens matching a query by exact, prefix, suffix, or substring mode.
     def search(
@@ -191,14 +192,15 @@ class CorpusSearch:
                 if key:
                     groups[key].add(surface)
         return {k: sorted(v) for k, v in sorted(groups.items())}
+
+    # Attach parallel pairs as translations and indexable parallel segments.
     def attach_parallel_pairs(self, pairs: Iterable[ParallelPair]) -> None:
-        """Attach parallel pairs as translations and indexable parallel segments."""
         pair_list = list(pairs)
-        self._parallel_pairs: list[ParallelPair] = getattr(self, "_parallel_pairs", [])
         self._parallel_pairs.extend(pair_list)
         for pair in pair_list:
             self.translations[pair.pair_id] = pair.target_text
 
+    # Search parallel pairs on source Church Slavonic text or target text.
     def search_parallel(
         self,
         query: str,
@@ -207,15 +209,13 @@ class CorpusSearch:
         search_target: bool = False,
         limit: int = 50,
     ) -> list[dict[str, str]]:
-        """Search parallel pairs on source Church Slavonic text or target English text."""
         if match_mode not in VALID_MATCH_MODES:
             raise ValueError(f"Unsupported match_mode: {match_mode}")
         if limit <= 0:
             raise ValueError("limit must be a positive integer")
 
-        parallel_pairs: list[ParallelPair] = getattr(self, "_parallel_pairs", [])
         results: list[dict[str, str]] = []
-        for pair in parallel_pairs:
+        for pair in self._parallel_pairs:
             target = (
                 pair.target_text
                 if search_target
