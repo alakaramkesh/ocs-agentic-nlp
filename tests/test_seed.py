@@ -79,11 +79,44 @@ class Hints(unittest.TestCase):
         self.assertEqual(rb.build_prompt(forms, hints=None), rb.build_prompt(forms))
 
 
+class SeedAndLexicon(unittest.TestCase):
+    """v1+seed+lexicon: Lucy's hints for her words, the agent's lexicon for the others."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.seed = load_seed(toy_seed(self.tmp.name))
+        self.lexicon = {"рече": {"lemma": "рещи", "upos": "VERB", "feats": "Tense=Past", "confidence": 0.9},
+                        "градъ": {"lemma": "градъ", "upos": "NOUN", "feats": "Case=Nom", "confidence": 0.3},
+                        "и": {"lemma": "и", "upos": "PRON", "feats": "_", "confidence": 1.0}}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_seed_words_get_lucys_hint_and_the_others_the_lexicon(self):
+        block = rb.make_hints(["и", "рече", "градъ"], self.lexicon, self.seed)
+        self.assertLess(block.index(SEED_HEADER), block.index(rb.HINTS_HEADER))
+        self.assertIn("1. и → lemma и; usually CCONJ", block)
+        self.assertNotIn("1. и → lemma и, PRON", block)
+        self.assertIn("2. рече → lemma рещи, VERB, Tense=Past", block)
+        self.assertIn("3. градъ → lemma градъ, NOUN", block)
+
+    def test_low_confidence_entries_are_left_out(self):
+        block = rb.make_hints(["и", "рече", "градъ"], self.lexicon, self.seed, min_confidence=0.5)
+        self.assertNotIn("градъ →", block)
+
+    def test_each_source_alone_is_as_before(self):
+        self.assertEqual(rb.make_hints(["рече", "домъ"], self.lexicon), [(1, "рече", self.lexicon["рече"])])
+        self.assertIsNone(rb.make_hints(["домъ"], self.lexicon))
+        self.assertEqual(rb.make_hints(["и", "рече"], None, self.seed), seed_hints(["и", "рече"], self.seed))
+        prompt = rb.build_prompt(["рече"], hints=rb.make_hints(["рече"], self.lexicon))
+        self.assertIn(rb.HINTS_HEADER + "\n1. рече → lemma рещи, VERB, Tense=Past", prompt)
+
+
 class Options(unittest.TestCase):
     def test_seed_is_for_qwen_one_sentence_at_a_time_without_lexicon(self):
         self.assertEqual(rb.main(["--seed", str(SKETCH), "--backend", "gemini"]), 2)
         self.assertEqual(rb.main(["--seed", str(SKETCH), "--batch", "5"]), 2)
-        self.assertEqual(rb.main(["--seed", str(SKETCH), "--lexicon", str(SKETCH)]), 2)
+        self.assertEqual(rb.main(["--seed", str(SKETCH), "--lexicon", "no/such/lexicon.jsonl"]), 2)
         self.assertEqual(rb.main(["--seed", "no/such/file.txt"]), 2)
 
 

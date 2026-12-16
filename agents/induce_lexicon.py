@@ -1,4 +1,4 @@
-"""Morphology-induction agent, version 0 (design: agents/DESIGN.md).
+"""Morphology-induction agent, versions 0 and 1 (design: agents/DESIGN.md).
 
 Builds a lexicon of Old Church Slavonic from the UNANNOTATED training words, one group of
 related forms at a time:
@@ -13,9 +13,16 @@ related forms at a time:
 
 In v0 the code decides the order of the steps and Qwen makes the linguistic decisions.
 
+v1 ("seeded", --seed) changes one thing: Lucy's grammar sketch (data/seed/) is put in the
+lexicon first, as fixed entries marked "seed", and it is shown to Qwen in every prompt as the
+treebank's conventions for the most frequent words. Its forms are never analysed again; forms
+it does not list (ѥ҅го, моѥго, сѫть) can join its words. Everything else is as in v0, so the
+pure (v0) and seeded (v1) lexicons can be compared (task M2-A7b).
+
 Run on your Mac (the Ollama app must be open), best overnight:
 
-    python -m agents.induce_lexicon --forms 500
+    python -m agents.induce_lexicon --forms 500                                         # v0, pure
+    python -m agents.induce_lexicon --forms 500 --seed data/seed/grammar_sketch_v1.txt  # v1, seeded
     python -m agents.induce_lexicon --resume run-2026-12-14-01     # after a stop
 
 Writes results/<run ID>/:
@@ -26,14 +33,15 @@ Writes results/<run ID>/:
 Every model call, tool call and lexicon change is also logged in logs/<run ID>.jsonl.
 
 Data rules: the agent reads only the WORDS of UD train (Ala's UDLoader.to_agent_view), plus
-the same 5 fixed annotated training sentences as the few-shot baseline. It never sees dev
-or test sentences.
+the same 5 fixed annotated training sentences as the few-shot baseline, plus (v1) Lucy's
+sketch, which a linguist wrote from the train file. It never sees dev or test sentences.
 """
 
 import argparse
 import bisect
 import json
 import math
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -43,6 +51,7 @@ from pathlib import Path
 if __package__ in (None, ""):  # allow `python agents/induce_lexicon.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agents.lexicon import form_key  # noqa: E402
+from agents.seed import load_seed, seed_info  # noqa: E402
 from evaluation import run_baseline as rb  # noqa: E402
 from evaluation import score as sc  # noqa: E402
 from tools.artefact_store import ArtefactStore  # noqa: E402
@@ -55,6 +64,9 @@ from tools.ud_loader import UDLoader  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 AGENT_VERSION = "v0"
 PROMPT_VERSION = "agent-v0"
+SEEDED_VERSION = "v1-seeded"
+SEEDED_PROMPT_VERSION = "agent-v1-seeded"
+SEED_TAG = "seed:grammar_sketch"
 MAX_CANDIDATES = 25        # forms shown to Qwen per group
 CONTEXT_FORMS = 6          # forms (seed first) shown with an example sentence
 SUPPORT_NEEDED = 3         # other stems that must share the ending pattern
@@ -177,12 +189,33 @@ def examples_block(examples):
     return "\n".join(lines)
 
 
-def build_prompt(index, group, contexts, examples, revision=None):
+SEED_INTRO = ("A linguist's grammar sketch of the most frequent words, with the treebank's conventions. "
+              "If the forms belong to one of these words, use its lemma and part of speech: the same "
+              "conventions also hold for forms the sketch does not list.")
+
+
+def seed_block(seed):
+    """Lucy's sketch as shown to Qwen in every v1 prompt."""
+    if not seed:
+        return ""
+    lines = [SEED_INTRO]
+    for r in seed["rows"]:
+        note = f"; {r['feats_note']}" if r["feats_note"] and r["feats_note"] != "_" else ""
+        lines.append(f"- {r['lemma']} ({r['upos']}): {', '.join(r['forms'])}{note}")
+    if seed["examples"]:
+        lines.append("Example analyses: " + "; ".join(
+            f"{e['form']} → {e['lemma']}, {e['upos']}, {e['feats']}" for e in seed["examples"]))
+    return "\n".join(lines)
+
+
+def build_prompt(index, group, contexts, examples, revision=None, seed_text=""):
     forms = "\n".join(f"{i}. {index.spelling(k)}: {index.count[k]}" for i, k in enumerate(group, 1))
     ctx = "\n".join(f"- «{form}»: {text}" for form, text in contexts) or "(none)"
     parts = [TASK.format(seed=index.spelling(group[0]), count=index.count[group[0]], forms=forms, contexts=ctx,
                          upos=", ".join(rb.UPOS_TAGS),
                          feats="; ".join(f"{n}={v}" for n, v in rb.FEATURE_VALUES.items()))]
+    if seed_text:
+        parts.append(seed_text)
     block = examples_block(examples)
     if block:
         parts.append(block)
@@ -281,9 +314,10 @@ def evidence_text(test, endings):
 # One group, steps 2 to 6
 # ---------------------------------------------------------------------------
 class Agent:
-    def __init__(self, index, corpus, client, tools, logger, examples, use_schema=True):
+    def __init__(self, index, corpus, client, tools, logger, examples, use_schema=True, seed=None):
         self.index, self.corpus, self.client, self.tools = index, corpus, client, tools
         self.logger, self.examples, self.use_schema = logger, examples, use_schema
+        self.seed_text = seed_block(seed)
 
     def contexts(self, group):
         """Example sentences for the first forms of the group, through Ala's corpus search."""
@@ -320,7 +354,7 @@ class Agent:
 
         revision, proposal, fallback = None, None, None   # fallback: a valid first answer that failed the test
         for attempt in (1, 2):
-            prompt = build_prompt(index, group, contexts, self.examples, revision)
+            prompt = build_prompt(index, group, contexts, self.examples, revision, self.seed_text)
             try:
                 text, secs = self.ask(prompt)
             except rb.ModelUnavailable:
@@ -386,7 +420,8 @@ class Agent:
         """Step 6: lexicon entry (merged with an existing entry of the same lemma) and ending pattern."""
         index = self.index
         analyses = [{"form": index.spelling(f["key"]), "key": f["key"], "upos": proposal["upos"], "feats": f["feats"],
-                     "count": index.count[f["key"]], "evidence": [f"ud:{s}" for s in index.where[f["key"]][:3]]}
+                     "count": index.count[f["key"]], "evidence": [f"ud:{s}" for s in index.where[f["key"]][:3]],
+                     "source": "agent", "confidence": confidence}
                     for f in proposal["forms"]]
         same = [e for e in self.tools.search_lexicon(lemma_query=proposal["lemma"], upos=proposal["upos"])
                 if e["lemma"] == proposal["lemma"]]
@@ -397,7 +432,8 @@ class Agent:
             known = {a.get("key") for a in analyses}
             analyses = [a for a in old["form_analyses"] if a.get("key") not in known] + analyses
             confidence = max(confidence, old["confidence"])
-        evidence = sorted({e for a in analyses for e in a["evidence"]})
+        kept = {e for e in (same[0]["evidence_ids"] if same else []) if not e.startswith("ud:")}   # e.g. the seed tag
+        evidence = sorted({e for a in analyses for e in a["evidence"]} | kept)
         saved = self.tools.add_or_update_lexicon(
             lemma=proposal["lemma"], lemma_id=lemma_id, upos=proposal["upos"], feats=proposal["lemma_feats"],
             attested_forms=[a["form"] for a in analyses], form_analyses=analyses,
@@ -408,6 +444,41 @@ class Agent:
                 examples=[a["form"] for a in analyses][:8], confidence=confidence,
                 evidence_ids=[f"stems:{test.get('support')}"])
         return saved["lemma_id"]
+
+
+# ---------------------------------------------------------------------------
+# v1: Lucy's sketch as fixed entries
+# ---------------------------------------------------------------------------
+def seed_feats(row, form, examples_by_key):
+    """Features of a seed form: Lucy's full example analysis if she gave one for this form,
+    else the Name=Value pairs of her note on the word (e.g. Person=1|PronType=Prs), else "_"."""
+    ex = examples_by_key.get(form_key(form))
+    if ex and ex["lemma"] == row["lemma"]:
+        return ex["feats"]
+    pairs = sorted(set(re.findall(r"([A-Z][A-Za-z]*)=([A-Za-z0-9]+)", row["feats_note"] or "")))
+    return "|".join(f"{n}={v}" for n, v in pairs) or "_"
+
+
+def save_seed(tools, index, seed):
+    """Write every word of the sketch as a lexicon entry (confidence 1, source "seed"). -> entries written"""
+    examples_by_key = {form_key(e["form"]): e for e in seed["examples"]}
+    used, n = set(), 0
+    for row in seed["rows"]:
+        analyses = []
+        for form in row["forms"]:
+            key = form_key(form)
+            if not key or key in used:
+                continue
+            used.add(key)
+            analyses.append({"form": form, "key": key, "upos": row["upos"], "feats": seed_feats(row, form, examples_by_key),
+                             "count": index.count.get(key, 0), "evidence": [f"ud:{s}" for s in index.where.get(key, [])[:3]],
+                             "source": "seed", "confidence": 1.0})
+        if analyses:
+            tools.add_or_update_lexicon(lemma=row["lemma"], upos=row["upos"], feats="_",
+                                        attested_forms=[a["form"] for a in analyses], form_analyses=analyses,
+                                        confidence=1.0, evidence_ids=[SEED_TAG])
+            n += 1
+    return n
 
 
 # ---------------------------------------------------------------------------
@@ -429,12 +500,13 @@ def fixed_examples(shots):
 
 
 def parse_args(argv):
-    ap = argparse.ArgumentParser(description="Morphology-induction agent v0: builds a lexicon from the training words.")
+    ap = argparse.ArgumentParser(description="Morphology-induction agent (v0, or v1 with --seed): builds a lexicon from the training words.")
     ap.add_argument("--forms", type=int, default=500, help="cover the N most frequent training forms (default 500)")
     ap.add_argument("--max-groups", type=int, default=0, help="stop after N groups (quick test)")
     ap.add_argument("--model", default="qwen3:8b")
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--shots", type=int, default=5, help="fixed annotated examples shown to Qwen (default 5, as the baseline)")
+    ap.add_argument("--seed", metavar="SKETCH", help="v1 (seeded): start from Lucy's grammar sketch, e.g. data/seed/grammar_sketch_v1.txt")
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--resume", metavar="RUN_ID")
     return ap.parse_args(argv)
@@ -451,15 +523,20 @@ def main(argv=None, transport=None):
         config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
         print(f"Resuming {logger.run_id}; its settings come from config.json.")
     else:
+        if args.seed and not Path(args.seed).exists():
+            print(f"No grammar sketch at {args.seed}.")
+            return 2
         example_ids, _ = fixed_examples(args.shots)
-        config = {"run_id": logger.run_id, "task": "lexicon induction (agent)", "agent_version": AGENT_VERSION,
-                  "prompt_version": PROMPT_VERSION, "system_prompt": SYSTEM_PROMPT,
+        config = {"run_id": logger.run_id, "task": "lexicon induction (agent)",
+                  "agent_version": SEEDED_VERSION if args.seed else AGENT_VERSION,
+                  "prompt_version": SEEDED_PROMPT_VERSION if args.seed else PROMPT_VERSION, "system_prompt": SYSTEM_PROMPT,
+                  "seed_sketch": seed_info(args.seed) if args.seed else None,
                   "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "model": args.model, "backend": "ollama /api/chat", "host": args.host.rstrip("/"),
                   "think": False, "temperature": 0.0, "seed": rb.SEED, "num_ctx": 16384, "json_schema": True,
                   "forms_target": args.forms, "max_candidates": MAX_CANDIDATES, "support_needed": SUPPORT_NEEDED,
                   "ending_share": ENDING_SHARE, "shots": args.shots, "fewshot_ids": example_ids,
-                  "data": "UD train, words only (UDLoader.to_agent_view)",
+                  "data": "UD train, words only (UDLoader.to_agent_view)" + (" + Lucy's grammar sketch" if args.seed else ""),
                   "model_info": rb.ollama_info(args.host.rstrip("/"), args.model) if transport is None else {}}
         run_dir.mkdir(parents=True, exist_ok=True)
         (run_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -472,13 +549,23 @@ def main(argv=None, transport=None):
     corpus = CorpusSearch(sentences, logger=logger)
     _, examples = fixed_examples(config["shots"])
 
+    seed = None
+    if config.get("seed_sketch"):
+        now = seed_info(REPO / config["seed_sketch"]["path"])
+        if (now["sha1"], now["examples_sha1"]) != (config["seed_sketch"]["sha1"], config["seed_sketch"]["examples_sha1"]):
+            print("The grammar sketch changed since this run started; start a new run instead of resuming.")
+            return 2
+        seed = load_seed(REPO / config["seed_sketch"]["path"])
+
     store = ArtefactStore(run_dir / "lexicon.db")
     tools = ArtefactTools(store, logger=logger)
+    if seed and not any(a.get("source") == "seed" for e in store.search_lexicon() for a in e["form_analyses"]):
+        print(f"Lucy's sketch: {save_seed(tools, index, seed)} words written to the lexicon first.")
     sink = {}
     client = UnifiedModelClient(model=config["model"], provider="local", timeout_seconds=args.timeout, logger=logger,
                                 transport=transport or rb.ollama_transport(config["host"], False, config["num_ctx"],
                                                                            rb.SEED, args.timeout, sink))
-    agent = Agent(index, corpus, client, tools, logger, examples, use_schema=config["json_schema"])
+    agent = Agent(index, corpus, client, tools, logger, examples, use_schema=config["json_schema"], seed=seed)
 
     steps_path = run_dir / "steps.jsonl"
     done = [json.loads(l) for l in steps_path.read_text(encoding="utf-8").splitlines()] if steps_path.exists() else []
@@ -486,7 +573,7 @@ def main(argv=None, transport=None):
     covered = {a.get("key") for e in store.search_lexicon() for a in e["form_analyses"]}
     target = index.ranked[:config["forms_target"]]
     todo = [k for k in target if k not in covered and k not in processed]
-    print(f"{logger.run_id}: agent {AGENT_VERSION}, {config['model']}, the {len(target)} most frequent training forms; "
+    print(f"{logger.run_id}: agent {config['agent_version']}, {config['model']}, the {len(target)} most frequent training forms; "
           f"{len(target) - len(todo)} already covered or tried, {len(todo)} to go.\n")
 
     started, n = time.perf_counter(), 0

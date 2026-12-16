@@ -286,6 +286,18 @@ class GeminiTransport(unittest.TestCase):
         with self.assertRaises(rb.QuotaExhausted):
             self.call()
 
+    def test_overloaded_servers_get_one_long_wait(self):
+        self.replies = [self.http_error(503, {"error": {"message": "high demand"}}), dict(self.OK)]
+        data, sink = self.call()
+        self.assertEqual(self.slept, [300])
+        self.assertEqual(len(self.sent), 2)
+
+    def test_overloaded_twice_stops_the_run_to_save_the_quota(self):
+        self.replies = [self.http_error(503, {"error": {"message": "high demand"}})] * 2
+        with self.assertRaises(rb.ServersBusy):
+            self.call()
+        self.assertEqual(len(self.sent), 2)
+
     def test_wrong_key_stops_the_run(self):
         self.replies = [self.http_error(401, {"error": {"message": "API key not valid"}})]
         with self.assertRaises(rb.ModelUnavailable):

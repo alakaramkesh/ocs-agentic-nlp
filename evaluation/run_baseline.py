@@ -14,6 +14,7 @@ Full runs on the 300 dev sentences, zero-shot then few-shot:
     python -m evaluation.run_baseline --shots 0
     python -m evaluation.run_baseline --shots 5
     python -m evaluation.run_baseline --shots 5 --seed data/seed/grammar_sketch_v1.txt   # Qwen + Lucy's seed
+    python -m evaluation.run_baseline --shots 5 --seed data/seed/grammar_sketch_v1.txt --lexicon results/<agent run>/lexicon.jsonl
 
 The big-model baseline uses Gemini through Google's free API (key in .env as GEMINI_API_KEY).
 It sends 10 sentences per request and waits between requests, to stay inside the free limits:
@@ -118,8 +119,35 @@ def gold_answer(sentence):
 
 LEXICON_PROMPT_VERSION = "v1+lexicon"
 SEED_PROMPT_VERSION = "v1+seed"
+SEED_LEXICON_PROMPT_VERSION = "v1+seed+lexicon"
 HINTS_HEADER = ("Entries for some of these words from a lexicon that our agent built automatically from the "
                 "corpus. They may contain errors: use them as hints, not as answers.")
+
+
+def lexicon_block(hints):
+    """The agent-lexicon hints for one sentence: [(word number, form, lexicon entry)] -> text."""
+    return HINTS_HEADER + "\n" + "\n".join(
+        f"{i}. {form} → lemma {h['lemma']}, {h['upos']}, {h['feats']}" for i, form, h in hints)
+
+
+def make_hints(forms, lexicon=None, seed=None, min_confidence=0.0):
+    """The hints for one sentence. Lexicon alone: [(number, form, entry)] for the words it knows
+    (v1+lexicon). Seed alone: Lucy's block (v1+seed). Both (v1+seed+lexicon): Lucy's block for the
+    words in her sketch, then the lexicon's entries for the other words. Lexicon entries below
+    min_confidence are left out."""
+    lex = []
+    if lexicon is not None:
+        for i, f in enumerate(forms, 1):
+            key = form_key(f)
+            if seed is not None and key in seed["index"]:
+                continue
+            entry = lexicon.get(key)
+            if entry is not None and entry["confidence"] >= min_confidence:
+                lex.append((i, f, entry))
+    if seed is None:
+        return lex or None
+    blocks = [b for b in (seed_hints(forms, seed), lexicon_block(lex) if lex else None) if b]
+    return "\n\n".join(blocks) or None
 
 
 def build_prompt(forms, examples=(), feedback=None, hints=None):
@@ -138,8 +166,7 @@ def build_prompt(forms, examples=(), feedback=None, hints=None):
     if isinstance(hints, str):
         parts.append(hints)
     elif hints:
-        parts.append(HINTS_HEADER + "\n" + "\n".join(
-            f"{i}. {form} → lemma {h['lemma']}, {h['upos']}, {h['feats']}" for i, form, h in hints))
+        parts.append(lexicon_block(hints))
     parts.append(f"Sentence ({len(forms)} words):\n{numbered(forms)}")
     if feedback:
         previous, problem = feedback
@@ -404,6 +431,11 @@ class QuotaExhausted(ModelUnavailable):
     """The API's free daily quota is used up: resume the run the next day."""
 
 
+class ServersBusy(ModelUnavailable):
+    """Google's servers stayed overloaded ("high demand"). Failed tries count against the free
+    daily quota (20 requests a day for gemini-4-hydrogen), so the run stops instead of retrying."""
+
+
 _sleep = time.sleep  # replaced in the tests
 
 
@@ -421,12 +453,14 @@ def _retry_delay(detail, default):
 
 
 def openai_transport(base_url, api_key, timeout, sink, temperature=None, reasoning_effort=None,
-                     rpm=0, max_waits=5, wait_seconds=60):
+                     rpm=0, max_waits=5, wait_seconds=60, overload_tries=2, overload_wait=300):
     """Lets Ala's UnifiedModelClient call an OpenAI-compatible API (Gemini) with the run's settings.
     Temperature and reasoning effort are sent only when set, so the model's defaults apply otherwise.
     Requests are spaced to stay under `rpm` per minute; per-minute limits and busy servers are
-    waited out; a used-up daily quota, a wrong key or a wrong model name stop the run."""
-    state = {"last": 0.0}
+    waited out; a used-up daily quota, a wrong key or a wrong model name stop the run.
+    Overloaded servers (503 "high demand") get only `overload_tries` tries, `overload_wait` seconds
+    apart, because failed tries also use up the free daily quota; then the run stops (ServersBusy)."""
+    state = {"last": 0.0, "overloaded": 0}
 
     def transport(payload):
         body = {"model": payload["model"], "messages": payload["messages"]}
@@ -445,17 +479,29 @@ def openai_transport(base_url, api_key, timeout, sink, temperature=None, reasoni
             state["last"] = time.monotonic()
             try:
                 data = _post_json(f"{base_url}/chat/completions", body, headers, timeout)
+                state["overloaded"] = 0
                 break
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")
                 if exc.code == 429 and ("PerDay" in detail or "per day" in detail.lower()):
                     raise QuotaExhausted("the free daily quota of the API is used up for today")
+                if exc.code == 503:
+                    state["overloaded"] += 1
+                    if state["overloaded"] >= overload_tries:
+                        state["overloaded"] = 0
+                        raise ServersBusy(
+                            f"Google's servers are overloaded (\"high demand\"), {overload_tries} tries in a row. "
+                            "Failed tries also count against the 20 requests a day, so the run stops here "
+                            "instead of retrying. Try again in an hour or two")
+                    print(f"      (Google's servers are overloaded (\"high demand\"): waiting {overload_wait / 60:.0f} min, "
+                          f"try {state['overloaded']} of {overload_tries})", flush=True)
+                    sink["waited"] = sink.get("waited", 0) + overload_wait
+                    _sleep(overload_wait)
+                    continue
                 if exc.code in (429, 500, 502, 503, 504) and attempt < max_waits:
                     delay = _retry_delay(detail, wait_seconds)
                     sink["waited"] = sink.get("waited", 0) + delay
-                    why = ("your per-minute limit was reached" if exc.code == 429 else
-                           "Google's servers are overloaded (\"high demand\")" if exc.code == 503 else
-                           f"server error {exc.code}")
+                    why = "your per-minute limit was reached" if exc.code == 429 else f"server error {exc.code}"
                     print(f"      ({why}: waiting {delay:.0f} s, try {attempt + 1} of {max_waits})", flush=True)
                     _sleep(delay)
                     continue
@@ -531,7 +577,7 @@ def annotate_batch(client, items, examples, temperature, sink, schema_param=None
         started = time.perf_counter()
         try:
             resp = client.generate(prompt, system_prompt=SYSTEM_PROMPT, temperature=temperature or 0.0,
-                                   max_tokens=256 + 100 * sum(len(f) for _, f in todo), extra_params=extra)
+                                   max_tokens=1000 + 150 * sum(len(f) for _, f in todo), extra_params=extra)
         except ModelUnavailable:
             raise
         except Exception as exc:  # timeout, server error: the whole batch is tried again
@@ -598,7 +644,7 @@ def parse_args(argv):
     ap.add_argument("--limit", type=int, default=0, help="only N sentences, spread over the sample (quick test)")
     ap.add_argument("--shots", type=int, default=0, help="few-shot examples from train (0 = zero-shot)")
     ap.add_argument("--batch", type=int, default=None,
-                    help="sentences per request (default 1 for ollama, 10 for gemini)")
+                    help="sentences per request (default 1 for ollama, 25 for gemini)")
     ap.add_argument("--rpm", type=float, default=None,
                     help="at most this many requests per minute (default: no limit for ollama, 4 for gemini)")
     ap.add_argument("--think", choices=["on", "off"], default="off", help="Qwen3 thinking mode (ollama only)")
@@ -607,13 +653,15 @@ def parse_args(argv):
     ap.add_argument("--temperature", type=float, default=None,
                     help="ollama: 0 without thinking, 0.6 with (Qwen's advice); gemini: the model's default")
     ap.add_argument("--num-ctx", type=int, default=16384, help="context window in tokens (ollama)")
-    ap.add_argument("--timeout", type=float, default=900, help="seconds before one request is given up")
+    ap.add_argument("--timeout", type=float, default=1800, help="seconds before one request is given up (Gemini batches can take 10+ min)")
     ap.add_argument("--no-schema", action="store_true", help="don't force the JSON shape (structured output)")
     ap.add_argument("--lexicon", metavar="LEXICON_JSONL",
                     help="Qwen + lexicon: add the entries of an agent lexicon as hints (ollama, one sentence per request)")
     ap.add_argument("--seed", metavar="SKETCH",
                     help="Qwen + seed: add Lucy's grammar sketch (data/seed/grammar_sketch_v1.txt) as hints "
                          "(ollama, one sentence per request)")
+    ap.add_argument("--hint-min-confidence", type=float, default=0.0, metavar="X",
+                    help="with --lexicon: leave out lexicon entries below this confidence (default 0: all)")
     ap.add_argument("--resume", metavar="RUN_ID", help="continue a run that stopped halfway")
     return ap.parse_args(argv)
 
@@ -633,8 +681,8 @@ def main(argv=None):
             print(f"No lexicon at {args.lexicon}.")
             return 2
     if args.seed and not args.resume:
-        if args.backend != "ollama" or (args.batch or 1) != 1 or args.lexicon:
-            print("--seed works with the local model, one sentence per request, without --lexicon (the Qwen + seed condition).")
+        if args.backend != "ollama" or (args.batch or 1) != 1:
+            print("--seed works with the local model, one sentence per request (the Qwen + seed condition).")
             return 2
         if not Path(args.seed).exists():
             print(f"No grammar sketch at {args.seed}.")
@@ -666,7 +714,7 @@ def main(argv=None):
         think = (args.think == "on") if not is_api else None
         temperature = args.temperature if args.temperature is not None else (
             None if is_api else (0.6 if think else 0.0))
-        batch = args.batch or (10 if is_api else 1)
+        batch = args.batch or (25 if is_api else 1)
         rpm = args.rpm if args.rpm is not None else (4 if is_api else 0)
         model = args.model or ("gemini-4-hydrogen" if is_api else "qwen3:8b")
         host = (args.host or "http://localhost:11434").rstrip("/")
@@ -688,9 +736,11 @@ def main(argv=None):
             "top_p": 0.95 if think else None, "top_k": 20 if think else None,
             "batch": batch, "rpm": rpm,
             "json_schema": not args.no_schema,
-            "prompt_version": (LEXICON_PROMPT_VERSION if args.lexicon else SEED_PROMPT_VERSION if args.seed else
+            "prompt_version": (SEED_LEXICON_PROMPT_VERSION if args.lexicon and args.seed else
+                               LEXICON_PROMPT_VERSION if args.lexicon else SEED_PROMPT_VERSION if args.seed else
                                BATCH_PROMPT_VERSION if batch > 1 else PROMPT_VERSION),
             "lexicon": lexicon_info(args.lexicon) if args.lexicon else None,
+            "hint_min_confidence": args.hint_min_confidence if args.lexicon else None,
             "seed_sketch": seed_info(args.seed) if args.seed else None,
             "system_prompt": SYSTEM_PROMPT,
             "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
@@ -741,8 +791,9 @@ def main(argv=None):
     done = read_done(pred_path)
     todo = [sid for sid in ids if sid not in done]
     shots = f"few-shot ({len(examples)})" if examples else "zero-shot"
+    min_conf = config.get("hint_min_confidence") or 0.0
     if lexicon is not None:
-        shots += f" + lexicon hints ({config['lexicon']['run']})"
+        shots += f" + lexicon hints ({config['lexicon']['run']}" + (f", confidence ≥ {min_conf:g})" if min_conf else ")")
     if seed is not None:
         shots += f" + Lucy's seed as hints ({config['seed_sketch']['rows']} lines)"
     mode = (f"{shots}, thinking {'on' if think else 'off'}" if backend == "ollama"
@@ -755,11 +806,7 @@ def main(argv=None):
         if batch == 1 and backend == "ollama":
             for i, sid in enumerate(todo, 1):
                 forms = [w["form"] for w in gold[sid]["words"]]
-                hints = None
-                if lexicon is not None:
-                    hints = [(i, f, lexicon[form_key(f)]) for i, f in enumerate(forms, 1) if form_key(f) in lexicon]
-                elif seed is not None:
-                    hints = seed_hints(forms, seed)
+                hints = make_hints(forms, lexicon, seed, min_conf)
                 words, attempts = annotate(client, forms, examples, think, temperature, sink,
                                            use_schema=use_schema, hints=hints)
                 if words is None and unanswered([sid], {sid: attempts}):
