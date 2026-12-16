@@ -1,18 +1,181 @@
 from __future__ import annotations
 
+import argparse
+import os
 from dataclasses import asdict, is_dataclass
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
+from tools.artefact_store import ArtefactStore
 from tools.artefact_tools import ArtefactTools
 from tools.code_sandbox import CodeSandbox
 from tools.corpus_search import CorpusSearch
 from tools.rule_validator import RuleValidator
 from tools.run_logger import RunLogger
+from tools.ud_loader import UDLoader
 
 try:
     from mcp.server.fastmcp import FastMCP  # type: ignore[import-not-found]
 except ImportError:
     FastMCP = None  # type: ignore[assignment, misc]
+
+_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
+    "corpus_search": {
+        "description": "Search UD corpus tokens by exact, prefix, suffix, or substring mode.",
+        "required": ["query"],
+        "properties": {
+            "query": {"type": "string", "description": "Search string to match against token forms."},
+            "match_mode": {
+                "type": "string",
+                "default": "contains",
+                "enum": ["exact", "prefix", "suffix", "contains"],
+            },
+            "use_normalized": {"type": "boolean", "default": True},
+            "limit": {"type": "integer", "default": 100},
+        },
+    },
+    "words_ending_with": {
+        "description": "Return sorted distinct word forms ending with the given suffix.",
+        "required": ["suffix"],
+        "properties": {
+            "suffix": {"type": "string", "description": "Target trailing substring."},
+            "use_normalized": {"type": "boolean", "default": True},
+        },
+    },
+    "group_by_prefix": {
+        "description": "Group distinct word forms sharing a prefix of length prefix_len.",
+        "required": [],
+        "properties": {
+            "prefix_len": {"type": "integer", "default": 3},
+            "use_normalized": {"type": "boolean", "default": True},
+        },
+    },
+    "count_suffixes": {
+        "description": "Count frequencies of trailing substrings of length suffix_len.",
+        "required": [],
+        "properties": {
+            "suffix_len": {"type": "integer", "default": 2},
+            "use_normalized": {"type": "boolean", "default": True},
+        },
+    },
+    "group_by_form_key": {
+        "description": "Group distinct corpus forms by canonical OCSNormalizer.form_key.",
+        "required": [],
+        "properties": {
+            "use_normalized": {"type": "boolean", "default": False},
+        },
+    },
+    "run_code": {
+        "description": "Execute a restricted Python snippet in a timeout-guarded subprocess.",
+        "required": ["code"],
+        "properties": {
+            "code": {"type": "string", "description": "Python code assigning output to `result`."},
+            "context_data": {"type": "object", "default": None},
+        },
+    },
+    "validate_rule": {
+        "description": "Compile and validate a candidate rule function over corpus forms.",
+        "required": ["rule_name", "rule_code"],
+        "properties": {
+            "rule_name": {"type": "string"},
+            "rule_code": {"type": "string", "description": "Python source defining lemmatize_rule/apply_rule."},
+            "fn_name": {"type": "string", "default": "lemmatize_rule"},
+            "use_normalized": {"type": "boolean", "default": True},
+            "sample_limit": {"type": "integer", "default": 10},
+            "error_limit": {"type": "integer", "default": 10},
+        },
+    },
+    "add_or_update_lexicon": {
+        "description": "Insert or update a lexicon entry in ArtefactStore.",
+        "required": ["lemma"],
+        "properties": {
+            "lemma": {"type": "string"},
+            "lemma_id": {"type": "string", "default": None},
+            "upos": {"type": "string", "default": ""},
+            "feats": {"type": "string", "default": ""},
+            "meaning_ru": {"type": "string", "default": ""},
+            "meaning_en": {"type": "string", "default": ""},
+            "attested_forms": {"type": "array", "default": None},
+            "form_analyses": {"type": "array", "default": None},
+            "confidence": {"type": "number", "default": 0.0},
+            "evidence_ids": {"type": "array", "default": None},
+            "run_id": {"type": "string", "default": None},
+        },
+    },
+    "get_lexicon": {
+        "description": "Fetch a single lexicon entry by lemma_id.",
+        "required": ["lemma_id"],
+        "properties": {
+            "lemma_id": {"type": "string"},
+        },
+    },
+    "search_lexicon": {
+        "description": "Search lexicon entries by lemma substring and/or UPOS tag.",
+        "required": [],
+        "properties": {
+            "lemma_query": {"type": "string", "default": None},
+            "upos": {"type": "string", "default": None},
+        },
+    },
+    "add_or_update_ending": {
+        "description": "Insert or update a morphological ending entry in ArtefactStore.",
+        "required": ["ending"],
+        "properties": {
+            "ending": {"type": "string"},
+            "ending_id": {"type": "string", "default": None},
+            "upos": {"type": "string", "default": ""},
+            "lemma_class": {"type": "string", "default": ""},
+            "feats": {"type": "string", "default": ""},
+            "examples": {"type": "array", "default": None},
+            "evidence_ids": {"type": "array", "default": None},
+            "confidence": {"type": "number", "default": 0.0},
+            "run_id": {"type": "string", "default": None},
+        },
+    },
+    "get_ending": {
+        "description": "Fetch a single morphological ending entry by ending_id.",
+        "required": ["ending_id"],
+        "properties": {
+            "ending_id": {"type": "string"},
+        },
+    },
+    "search_endings": {
+        "description": "Search morphological endings by ending substring, UPOS, or features.",
+        "required": [],
+        "properties": {
+            "ending_query": {"type": "string", "default": None},
+            "upos": {"type": "string", "default": None},
+            "feats": {"type": "string", "default": None},
+        },
+    },
+    "add_or_update_rule": {
+        "description": "Insert or update a candidate rule entry in ArtefactStore.",
+        "required": ["name"],
+        "properties": {
+            "name": {"type": "string"},
+            "rule_id": {"type": "string", "default": None},
+            "description": {"type": "string", "default": ""},
+            "code_or_spec": {"type": "string", "default": ""},
+            "confidence": {"type": "number", "default": 0.0},
+            "evidence_ids": {"type": "array", "default": None},
+            "run_id": {"type": "string", "default": None},
+        },
+    },
+    "get_rule": {
+        "description": "Fetch a single candidate rule entry by rule_id.",
+        "required": ["rule_id"],
+        "properties": {
+            "rule_id": {"type": "string"},
+        },
+    },
+    "get_artefact_history": {
+        "description": "Retrieve artefact version history, optionally filtered by artefact_id.",
+        "required": [],
+        "properties": {
+            "artefact_id": {"type": "string", "default": None},
+        },
+    },
+}
 
 
 # Convert dataclasses and nested structures into plain JSON-serializable Python objects.
@@ -48,7 +211,7 @@ class MCPToolServer:
         self._handlers = self._build_handlers()
 
     # Map each exposed tool name to its execution callable.
-    def _build_handlers(self) -> dict[str, Any]:
+    def _build_handlers(self) -> dict[str, Callable[[dict[str, Any]], Any]]:
         return {
             "corpus_search": lambda args: self.corpus_search.search(
                 query=args["query"],
@@ -67,6 +230,9 @@ class MCPToolServer:
             "count_suffixes": lambda args: self.corpus_search.count_suffixes(
                 suffix_len=args.get("suffix_len", 2),
                 use_normalized=args.get("use_normalized", True),
+            ),
+            "group_by_form_key": lambda args: self.corpus_search.group_by_form_key(
+                use_normalized=args.get("use_normalized", False),
             ),
             "run_code": lambda args: self.code_sandbox.run_code(
                 code=args["code"],
@@ -139,13 +305,32 @@ class MCPToolServer:
             ),
         }
 
-    # Return metadata for all tools exposed by this server.
+    # Return metadata and argument schemas for all tools exposed by this server.
     def list_tools(self) -> list[dict[str, Any]]:
-        return [
-            {"name": name, "description": f"Execute {name} tool."}
-            for name in sorted(self._handlers.keys())
-        ]
-    
+        tools: list[dict[str, Any]] = []
+        for name in sorted(self._handlers.keys()):
+            schema = _TOOL_SCHEMAS.get(
+                name,
+                {
+                    "description": f"Execute {name} tool.",
+                    "required": [],
+                    "properties": {},
+                },
+            )
+            tools.append(
+                {
+                    "name": name,
+                    "description": schema["description"],
+                    "arguments": schema["properties"],
+                    "input_schema": {
+                        "type": "object",
+                        "properties": schema["properties"],
+                        "required": list(schema["required"]),
+                    },
+                }
+            )
+        return tools
+
     # Invoke a registered tool by name and return a structured result payload.
     def call_tool(
         self,
@@ -200,17 +385,86 @@ class MCPToolServer:
     # Build a FastMCP server instance if the official mcp package is installed.
     def build_fastmcp_server(self) -> Any:
         if FastMCP is None:
-            raise RuntimeError("The 'mcp' package is not installed in this environment.")
+            raise RuntimeError(
+                "The 'mcp' package is not installed in this environment. "
+                "Install it with `pip install mcp` or use MCPToolServer.call_tool() directly."
+            )
         app = FastMCP(self.server_name)
 
-        for name in self._handlers:
-            # Register each tool wrapper dynamically on FastMCP.
-            def _make_tool(t_name: str):
-                def _tool_fn(**kwargs: Any) -> dict[str, Any]:
-                    return self.call_tool(t_name, kwargs)
+        # Register each tool wrapper on FastMCP without late-binding loop issues.
+        def _register_tool(t_name: str, desc: str) -> None:
+            def _tool_fn(**kwargs: Any) -> dict[str, Any]:
+                return self.call_tool(t_name, kwargs)
 
-                _tool_fn.__name__ = t_name
-                return _tool_fn
+            _tool_fn.__name__ = t_name
+            _tool_fn.__doc__ = desc
+            app.tool(description=desc)(_tool_fn)
 
-            app.tool()(_make_tool(name))
+        for tool_meta in self.list_tools():
+            _register_tool(tool_meta["name"], tool_meta["description"])
         return app
+
+    # Run the FastMCP server using the requested transport (default: stdio).
+    def run(self, transport: str = "stdio", **kwargs: Any) -> Any:
+        app = self.build_fastmcp_server()
+        return app.run(transport=transport, **kwargs)
+
+
+# Build an MCPToolServer wired to local corpus/artefact paths when available.
+def create_default_mcp_server(
+    ud_path: str | Path | None = None,
+    db_path: str | Path | None = None,
+    logs_dir: str | Path | None = None,
+    server_name: str = "ocs-agentic-nlp-tools",
+) -> tuple[MCPToolServer, ArtefactStore | None]:
+    resolved_db = Path(
+        db_path or os.environ.get("OCS_ARTEFACT_DB", "data/artefacts.db")
+    )
+    resolved_logs = Path(
+        logs_dir or os.environ.get("OCS_LOGS_DIR", "logs")
+    )
+    logger = RunLogger(logs_dir=resolved_logs)
+    resolved_db.parent.mkdir(parents=True, exist_ok=True)
+    store = ArtefactStore(db_path=resolved_db)
+
+    sentences = []
+    candidate_ud = Path(ud_path) if ud_path else Path("data/raw/ud/cu_proiel-ud-dev.conllu")
+    if candidate_ud.exists():
+        loader = UDLoader()
+        raw_text = candidate_ud.read_text(encoding="utf-8")
+        sentences = loader.to_agent_view(loader.parse_conllu(raw_text, split="dev"))
+
+    server = MCPToolServer(
+        corpus_search=CorpusSearch(sentences=sentences, logger=logger),
+        code_sandbox=CodeSandbox(timeout_seconds=2.0, logger=logger),
+        rule_validator=RuleValidator(logger=logger),
+        artefact_tools=ArtefactTools(store=store, logger=logger),
+        logger=logger,
+        server_name=server_name,
+    )
+    return server, store
+
+
+# CLI entry point allowing direct execution as an MCP server process.
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run the OCS Agentic NLP MCP server.")
+    parser.add_argument("--transport", default="stdio", choices=["stdio", "sse", "streamable-http"])
+    parser.add_argument("--ud-path", default=None)
+    parser.add_argument("--db-path", default=None)
+    parser.add_argument("--logs-dir", default=None)
+    args = parser.parse_args(argv)
+
+    server, store = create_default_mcp_server(
+        ud_path=args.ud_path,
+        db_path=args.db_path,
+        logs_dir=args.logs_dir,
+    )
+    try:
+        server.run(transport=args.transport)
+    finally:
+        if store is not None:
+            store.close()
+
+
+if __name__ == "__main__":
+    main()
