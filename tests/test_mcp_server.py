@@ -1,4 +1,6 @@
-﻿from pathlib import Path
+﻿import inspect
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -6,7 +8,13 @@ from tools.artefact_store import ArtefactStore
 from tools.artefact_tools import ArtefactTools
 from tools.code_sandbox import CodeSandbox
 from tools.corpus_search import CorpusSearch
-from tools.mcp_server import MCPToolServer, _serialize_value, create_default_mcp_server
+from tools.mcp_server import (
+    DEFAULT_TRAIN_UD_PATH,
+    MCPToolServer,
+    _build_typed_fastmcp_callable,
+    _serialize_value,
+    create_default_mcp_server,
+)
 from tools.rule_validator import RuleValidator
 from tools.run_logger import RunLogger
 from tools.ud_loader import UDLoader
@@ -22,7 +30,7 @@ SAMPLE_CONLLU = """# sent_id = s-1
 def _make_server(tmp_path: Path) -> tuple[MCPToolServer, ArtefactStore, RunLogger]:
     loader = UDLoader()
     agent_sents = loader.to_agent_view(loader.parse_conllu(SAMPLE_CONLLU, split="train"))
-    logger = RunLogger(run_id="run-2026-12-16-01", logs_dir=tmp_path)
+    logger = RunLogger(run_id="run-2026-12-17-01", logs_dir=tmp_path)
     store = ArtefactStore(db_path=tmp_path / "mcp_artefacts.db")
     server = MCPToolServer(
         corpus_search=CorpusSearch(agent_sents),
@@ -79,7 +87,35 @@ def test_mcp_server_tool_listing_and_calls(tmp_path: Path) -> None:
         store.close()
 
 
-# Verify tool handler exceptions, missing mcp runtime error, and nested serialization.
+# Verify typed FastMCP callables expose real parameter names instead of a single kwargs wrapper.
+def test_typed_fastmcp_callable_signature_and_invocation() -> None:
+    recorded: list[tuple[str, dict[str, Any]]] = []
+
+    def _fake_invoke(name: str, payload: dict[str, Any]) -> dict[str, Any]:
+        recorded.append((name, payload))
+        return {"ok": True, "tool_name": name, "result": payload, "error": None}
+
+    fn = _build_typed_fastmcp_callable(
+        tool_name="corpus_search",
+        description="Search tokens",
+        properties={
+            "query": {"type": "string", "description": "Query string"},
+            "limit": {"type": "integer", "default": 100, "description": "Max hits"},
+        },
+        required_fields=["query"],
+        invoker=_fake_invoke,
+    )
+    sig = inspect.signature(fn)
+    assert "kwargs" not in sig.parameters
+    assert "query" in sig.parameters
+    assert "limit" in sig.parameters
+
+    res = fn(query="рече")
+    assert res["ok"] is True
+    assert recorded == [("corpus_search", {"query": "рече", "limit": 100})]
+
+
+# Verify tool handler exceptions, missing mcp<2 runtime error, and nested serialization.
 def test_mcp_server_error_handling_and_serialization(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -92,9 +128,9 @@ def test_mcp_server_error_handling_and_serialization(
         assert "KeyError" in (missing_arg_res["error"] or "")
 
         monkeypatch.setattr("tools.mcp_server.FastMCP", None)
-        with pytest.raises(RuntimeError, match="mcp"):
+        with pytest.raises(RuntimeError, match="mcp<2"):
             server.build_fastmcp_server()
-        with pytest.raises(RuntimeError, match="mcp"):
+        with pytest.raises(RuntimeError, match="mcp<2"):
             server.run()
 
         nested = {
@@ -108,8 +144,9 @@ def test_mcp_server_error_handling_and_serialization(
         store.close()
 
 
-# Verify default server factory initializes clean SQLite store and logs directory.
+# Verify default server factory defaults UD corpus to train split and initializes cleanly.
 def test_create_default_mcp_server(tmp_path: Path) -> None:
+    assert DEFAULT_TRAIN_UD_PATH.name == "cu_proiel-ud-train.conllu"
     server, store = create_default_mcp_server(
         ud_path=tmp_path / "missing.conllu",
         db_path=tmp_path / "default_artefacts.db",
