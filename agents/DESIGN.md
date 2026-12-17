@@ -100,3 +100,37 @@ From 17 Dec the agent calls Ala's tools through Ala's MCP server instead of as P
 - **Logs:** every call is in the agent's run log as `mcp:<tool>`; the server writes its own log to `logs/mcp/<run ID>/` (not in git).
 - **Still local:** the frequency index of the train words (`FormIndex`, built once from the words, as the server's corpus is) and the ending-pattern test, which reads that index.
 
+## v2: a lemma check after the lexicon is built (17 Dec)
+
+One change from v1 (`agents/check_lexicon.py`): every entry the agent made alone (not Lucy's words) goes through two checks, and Qwen repairs the lemmas that fail.
+
+1. **Attested:** the lemma is a word of the training corpus. Dictionary forms usually occur in the text (дьнь, ити, обрѣсти); the agent's wrong spellings often do not (день is an exception: it occurs).
+2. **Infinitive:** a verb's lemma ends in -ти or -щи, the treebank's convention, already stated in the agent's prompt.
+
+When a check fails, the agent lists the corpus words closest to the lemma (1–2 letters off; for a verb, the infinitives that start like its forms come first), with their counts and an example sentence from Ala's MCP corpus search, and asks Qwen for the lemma again. The new lemma is saved only if it passes the checks; the store keeps the history. The grouping of forms stays v1's, so the effect of the checks is measured alone.
+
+Why: on dev, 787 words are covered by the agent's own v1 entries; 461 of them get a wrong lemma. The checks flag 132 of those 461 and only 7 of the 326 right ones. It runs as a pass over a finished lexicon, into a new run folder:
+
+```
+python -m agents.check_lexicon run-2026-12-16-03
+```
+
+## Meanings from the parallel corpus (17 Dec, task M2-A6)
+
+A second agent step (`agents/induce_meanings.py`) gives each content word of a finished lexicon (nouns, verbs, adjectives, adverbs, proper nouns, numerals) a meaning in Russian and English, from Lucy's parallel corpus v3 (only verses whose sentences are all in UD train).
+
+1. **Find:** the training verses where one of the entry's forms occurs (by form key).
+2. **Propose:** Qwen sees up to 5 of them (spread over the forms, the word in [brackets]) with their Russian translation. It writes how each verse renders the word, then the meaning: `meaning_ru` (one to three Russian dictionary forms) and `meaning_en`.
+3. **Check:** up to 8 other training verses, held out from the prompt. Does their Russian translation use the meaning (a word starting like one of its Russian words)?
+4. **Revise:** if fewer than half agree, Qwen sees up to 4 of the verses that disagree and gives the meaning again. The revision is kept only if more held-out verses agree with it.
+5. **Persist:** the meaning goes into the lexicon through the MCP tool `add_or_update_lexicon`, with the verses it came from as evidence (`par:<verse>`, `meaning:v1`).
+
+The parallel corpus is read by the agent's own code, not through MCP: Ala's server has no parallel-corpus tool yet.
+
+`--mode lemma-only` is the comparison: the same model gives the meaning from the lemma and its forms alone, with no verses and no check. `agents/score_meanings.py` scores both on the dev verses, which the agent never sees: the share of a word's dev verses whose Russian translation uses the meaning, averaged over words. It is a rough proxy (a free translation can miss a right meaning; a short stem can match by chance), so Lucy's audit is the check by hand.
+
+```
+python -m agents.induce_meanings run-2026-12-17-01 --max-entries 15     # pilot
+python -m agents.induce_meanings --resume <run>                          # the rest
+python -m agents.score_meanings <run>
+```

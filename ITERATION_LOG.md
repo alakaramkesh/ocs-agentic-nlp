@@ -21,6 +21,7 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 10 | 2026-12-16 | run-2026-12-16-02 | Gemini 4 Hydrogen few-shot, 25 sentences per request. **Check on 50 dev sentences** (365 words) before the test runs | 92.6 | 92.6 | 93.7 | 88.8 | 5.0 |
 | 11 | 2026-12-16 | run-2026-12-16-03 | Agent v1 (seeded with Lucy's sketch) lexicon alone (words not in the lexicon are copied) | 49.6 | 48.0 | 62.2 | 32.6 | — |
 | 12 | 2026-12-16 | run-2026-12-16-05 | Qwen few-shot + Lucy's seed + agent v1 lexicon as hints (v1+seed+lexicon) | 54.4 | 53.7 | 76.1 | 37.1 | 27.1 |
+| 13 | 2026-12-17 | run-2026-12-17-01 | Agent v2 (lemma check and repair over v1) lexicon alone (words not in the lexicon are copied) | 50.9 | 49.4 | 62.2 | 32.6 | — |
 
 ## Entries
 
@@ -102,6 +103,15 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Against Qwen + seed alone (run 9):** lemma −1.3 (paired bootstrap 95% CI −2.5 to −0.2), UPOS −1.6 (−2.7 to −0.2), FEATS −3.4 (−4.7 to −2.2). The agent's own entries still lower the score: they are less accurate than Qwen on the words they cover (entry 11), and Qwen copies them.
 - **Pure vs seeded (M2-A7b):** with the seed, the agent's lexicon as hints scores 54.4% against 43.3% for the pure v0 (+11.1, +9.5 to +12.7), and +7.9 over Qwen few-shot (+6.2 to +9.6). All of that gain comes from the seed's 28 words.
 - **Takeaway:** the agent's own analyses must beat Qwen's before they can help as hints. v2 should fix the seed attraction and give the agent more evidence per form than Qwen sees in one sentence.
+
+### 13 · 2026-12-17 · Agent v2: lemma check (lexicon alone)
+
+- **Change from v1 (one):** after the lexicon is built, each entry the agent made alone goes through two checks: its lemma must occur among the training words, and a verb's lemma must end in -ти or -щи. Qwen repairs the entries that fail, seeing the closest corpus words with their counts and an example sentence; a new lemma is kept only if it passes (agents/DESIGN.md, "v2"). The forms and their grouping are v1's. Tools through MCP.
+- **Run** (run-2026-12-17-01, over run-2026-12-16-03): 251 agent entries checked, 199 passed. Of the 52 that failed (29 not attested, 21 not an infinitive, 2 both): 27 revised, 16 kept by Qwen (идти, послaти, иди, лицо, …), 8 revisions that failed the checks too (kept), 1 without an answer. 9.4 min of model time.
+- **Lexicon alone:** coverage 64.0% of the dev words, as v1. On those words: lemma 73.2% (v1: 71.1%), UPOS and FEATS unchanged (78.8%, 48.5%). All words: lemma 50.9% (v1: 49.6%).
+- **Against v1, all dev words:** lemma +1.4 (paired bootstrap 95% CI +0.9 to +2.0): 41 words fixed, 5 broken, 35 changed but still wrong. Fixed: сътвори → сътворити (13 words), дасти → дати (5), оученик → оученикъ (5), остави → оставити (4), прийти → прити (4). Broken: сѫдъ → сѫдити (2), начѧти → начинати (2), противѫ → противити (1).
+- **Limits:** the checks see only lemmas that are not words or not infinitives; a wrong lemma that is a real word (another form, another word) passes, and the grouping errors and seed attraction of entry 11 are untouched. Qwen kept 16 lemmas that fail a check.
+- **Next:** Qwen + seed + v2 lexicon as hints, against run 12 (54.4%) and Qwen + seed alone (55.7%).
 
 ## Test-set baselines (lemma, UPOS, FEATS; used once)
 
