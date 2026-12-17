@@ -1,9 +1,33 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Mapping
+
+LETTER_MAP: dict[str, str] = {
+    # Variant letters -> spelling used in UD lemmas.
+    "і": "и",
+    "ꙇ": "и",
+    "ꙙ": "ѧ",
+    "ꙁ": "з",
+    "ы": "ꙑ",
+    "ѹ": "оу",
+    "ꙋ": "оу",
+    # Latin look-alikes -> Cyrillic.
+    "a": "а",
+    "c": "с",
+    "e": "е",
+    "i": "и",
+    "k": "к",
+    "o": "о",
+    "p": "р",
+    "s": "ѕ",
+    "x": "х",
+    "y": "у",
+}
+
+DROP_CHARS: set[str] = set(".()'ʼꙿ")
 
 
 @dataclass(frozen=True)
@@ -50,3 +74,14 @@ class OCSNormalizer:
     # Return NFC and whitespace-normalized text for evaluation comparisons.
     def normalize_for_eval(self, text: str | bytes) -> str:
         return self.normalize_text(text, source="eval").normalized
+
+    # Return a lowercase, diacritic-free, letter-only key matching scorer normalization.
+    def form_key(self, text: str | bytes) -> str:
+        raw_text = self.validate_utf8(text)
+        decomposed = unicodedata.normalize("NFD", raw_text.strip().casefold())
+        without_marks = "".join(
+            ch for ch in decomposed if not unicodedata.category(ch).startswith("M")
+        )
+        mapped = "".join(LETTER_MAP.get(ch, ch) for ch in without_marks)
+        cleaned = "".join(ch for ch in mapped if ch not in DROP_CHARS)
+        return "".join(ch for ch in cleaned if ch.isalpha())
