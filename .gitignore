@@ -225,6 +225,7 @@ __marimo__/
 
 # Project runtime logs & local databases
 logs/*.jsonl
+logs/mcp/
 !logs/.gitkeep
 *.db
 *.sqlite

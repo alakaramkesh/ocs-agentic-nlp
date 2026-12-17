@@ -91,3 +91,12 @@ python -m agents.induce_lexicon --forms 500 --seed data/seed/grammar_sketch_v1.t
 
 Evaluation: the lexicon alone (`agents/score_lexicon.py`), and as hints for Qwen, against Qwen + the seed alone (55.7% lemma, entry 9 of the iteration log): the agent has to add something on top of the seed.
 
+## Tools through MCP (17 Dec, task M2-A4b)
+
+From 17 Dec the agent calls Ala's tools through Ala's MCP server instead of as Python objects in its own process (`agents/mcp_tools.py`). It starts `python -m tools.mcp_server` as a separate process (stdio) on the train words and the run's `lexicon.db`, and calls `corpus_search`, `search_lexicon`, `add_or_update_lexicon` and `add_or_update_ending` like any MCP client. Nothing else changes: on the same groups, the lexicon, the steps and the prompts are identical with `--tools mcp` and `--tools direct` (`tests/test_mcp_tools.py`).
+
+- **Default:** `--tools mcp` for new runs; runs before 17 Dec (v0, v1) called the tools directly and resume that way.
+- **Needs:** `pip install "mcp<2"` (version 2 renamed the server class Ala's code uses).
+- **Logs:** every call is in the agent's run log as `mcp:<tool>`; the server writes its own log to `logs/mcp/<run ID>/` (not in git).
+- **Still local:** the frequency index of the train words (`FormIndex`, built once from the words, as the server's corpus is) and the ending-pattern test, which reads that index.
+
