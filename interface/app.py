@@ -437,7 +437,6 @@ def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
             st.markdown("**`hyp` (Hypothesis)**")
             st.write(chosen.get("hyp", "") or "*empty*")
 
-
 # Render optional reports and comparison JSON files if present in the run directory.
 def _render_extra_reports(run_dir: Path) -> None:
     report_path = run_dir / "report.txt"
@@ -451,11 +450,22 @@ def _render_extra_reports(run_dir: Path) -> None:
 
     with st.expander("Reports, Score Files & Comparisons", expanded=False):
         for name in score_extras:
+            payload = _load_json(run_dir / name)
             st.markdown(f"**`{name}`**")
-            st.json(_load_json(run_dir / name))
+            if name == "meaning_scores.json" and isinstance(payload, dict):
+                all_stats = payload.get("all") if isinstance(payload.get("all"), dict) else {}
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("content_words", payload.get("content_words", "—"))
+                m2.metric("with_meaning", payload.get("with_meaning", "—"))
+                m3.metric("per_word", all_stats.get("per_word", "—"))
+                m4.metric("per_verse", all_stats.get("per_verse", "—"))
+            with st.expander(f"Full JSON: {name}", expanded=False):
+                st.json(payload)
         for cmp_path in compare_files:
+            payload = _load_json(cmp_path)
             st.markdown(f"**`{cmp_path.name}`**")
-            st.json(_load_json(cmp_path))
+            with st.expander(f"Full JSON: {cmp_path.name}", expanded=False):
+                st.json(payload)
         if report_path.exists() and report_path.stat().st_size > 0:
             st.markdown("**`report.txt`**")
             st.text(report_path.read_text(encoding="utf-8", errors="replace"))
