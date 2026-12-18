@@ -1,0 +1,1165 @@
+{
+  "run": "run-2026-12-17-04",
+  "dev_verses": 690,
+  "content_words": 185,
+  "with_meaning": 184,
+  "all": {
+    "words": 159,
+    "verses": 2188,
+    "per_word": 44.2,
+    "per_verse": 48.9
+  },
+  "by_upos": {
+    "ADJ": {
+      "words": 3,
+      "verses": 11,
+      "per_word": 44.4,
+      "per_verse": 27.3
+    },
+    "ADV": {
+      "words": 26,
+      "verses": 592,
+      "per_word": 39.5,
+      "per_verse": 49.3
+    },
+    "NOUN": {
+      "words": 77,
+      "verses": 843,
+      "per_word": 54.7,
+      "per_verse": 57.5
+    },
+    "NUM": {
+      "words": 3,
+      "verses": 34,
+      "per_word": 53.5,
+      "per_verse": 32.4
+    },
+    "PROPN": {
+      "words": 3,
+      "verses": 80,
+      "per_word": 96.4,
+      "per_verse": 95.0
+    },
+    "VERB": {
+      "words": 47,
+      "verses": 628,
+      "per_word": 25.9,
+      "per_verse": 32.3
+    }
+  },
+  "words": {
+    "L00006": {
+      "lemma": "не",
+      "upos": "ADV",
+      "meaning_ru": "не, нѣ, нѣи",
+      "agree": 130,
+      "verses": 154
+    },
+    "L00007": {
+      "lemma": "же",
+      "upos": "ADV",
+      "meaning_ru": "же, ѣже, жде",
+      "agree": 66,
+      "verses": 204
+    },
+    "L00008": {
+      "lemma": "бо",
+      "upos": "ADV",
+      "meaning_ru": "бо, Їбо",
+      "agree": 0,
+      "verses": 34
+    },
+    "L00029": {
+      "lemma": "рещи",
+      "upos": "VERB",
+      "meaning_ru": "говорить, произносить",
+      "agree": 20,
+      "verses": 91
+    },
+    "L00031": {
+      "lemma": "оубити",
+      "upos": "VERB",
+      "meaning_ru": "убить",
+      "agree": 2,
+      "verses": 24
+    },
+    "L00032": {
+      "lemma": "ни",
+      "upos": "ADV",
+      "meaning_ru": "ни",
+      "agree": 5,
+      "verses": 11
+    },
+    "L00034": {
+      "lemma": "а",
+      "upos": "ADV",
+      "meaning_ru": "всё, полностью",
+      "agree": 2,
+      "verses": 18
+    },
+    "L00036": {
+      "lemma": "исоусъ",
+      "upos": "PROPN",
+      "meaning_ru": "Исус, Иисус",
+      "agree": 54,
+      "verses": 57
+    },
+    "L00039": {
+      "lemma": "како",
+      "upos": "ADV",
+      "meaning_ru": "как, каково",
+      "agree": 8,
+      "verses": 9
+    },
+    "L00042": {
+      "lemma": "г҃ла",
+      "upos": "NOUN",
+      "meaning_ru": "голова",
+      "agree": 0,
+      "verses": 22
+    },
+    "L00044": {
+      "lemma": "тако",
+      "upos": "ADV",
+      "meaning_ru": "тако, такоже, такожде",
+      "agree": 12,
+      "verses": 15
+    },
+    "L00045": {
+      "lemma": "богъ",
+      "upos": "NOUN",
+      "meaning_ru": "бог, бога, богов",
+      "agree": 22,
+      "verses": 44
+    },
+    "L00048": {
+      "lemma": "егда",
+      "upos": "ADV",
+      "meaning_ru": "когда, когда-либо",
+      "agree": 19,
+      "verses": 28
+    },
+    "L00050": {
+      "lemma": "пакъ",
+      "upos": "ADV",
+      "meaning_ru": "вновь, снова",
+      "agree": 0,
+      "verses": 11
+    },
+    "L00053": {
+      "lemma": "прити",
+      "upos": "VERB",
+      "meaning_ru": "прийти",
+      "agree": 35,
+      "verses": 49
+    },
+    "L00055": {
+      "lemma": "тъгда",
+      "upos": "ADV",
+      "meaning_ru": "тогда",
+      "agree": 14,
+      "verses": 16
+    },
+    "L00056": {
+      "lemma": "слово",
+      "upos": "NOUN",
+      "meaning_ru": "слово",
+      "agree": 22,
+      "verses": 25
+    },
+    "L00058": {
+      "lemma": "мьнѣти",
+      "upos": "VERB",
+      "meaning_ru": "думать, верить",
+      "agree": 3,
+      "verses": 16
+    },
+    "L00062": {
+      "lemma": "паче",
+      "upos": "ADV",
+      "meaning_ru": "более, чем",
+      "agree": 2,
+      "verses": 3
+    },
+    "L00064": {
+      "lemma": "г҃лѭ",
+      "upos": "NOUN",
+      "meaning_ru": "голова",
+      "agree": 0,
+      "verses": 11
+    },
+    "L00065": {
+      "lemma": "сътворити",
+      "upos": "VERB",
+      "meaning_ru": "создать, произвести",
+      "agree": 0,
+      "verses": 24
+    },
+    "L00067": {
+      "lemma": "повелѣти",
+      "upos": "VERB",
+      "meaning_ru": "приказать, повелеть",
+      "agree": 2,
+      "verses": 8
+    },
+    "L00069": {
+      "lemma": "вѣкъ",
+      "upos": "NOUN",
+      "meaning_ru": "время, век",
+      "agree": 2,
+      "verses": 12
+    },
+    "L00071": {
+      "lemma": "имати",
+      "upos": "VERB",
+      "meaning_ru": "иметь",
+      "agree": 11,
+      "verses": 40
+    },
+    "L00074": {
+      "lemma": "дати",
+      "upos": "VERB",
+      "meaning_ru": "дать",
+      "agree": 0,
+      "verses": 20
+    },
+    "L00075": {
+      "lemma": "нести",
+      "upos": "VERB",
+      "meaning_ru": "нести, несть",
+      "agree": 0,
+      "verses": 8
+    },
+    "L00076": {
+      "lemma": "земь",
+      "upos": "NOUN",
+      "meaning_ru": "земля",
+      "agree": 32,
+      "verses": 37
+    },
+    "L00077": {
+      "lemma": "нын",
+      "upos": "ADV",
+      "meaning_ru": "теперь, в это время",
+      "agree": 4,
+      "verses": 7
+    },
+    "L00080": {
+      "lemma": "оученикъ",
+      "upos": "NOUN",
+      "meaning_ru": "ученик",
+      "agree": 24,
+      "verses": 25
+    },
+    "L00084": {
+      "lemma": "г҃лѧ",
+      "upos": "NOUN",
+      "meaning_ru": "голова",
+      "agree": 0,
+      "verses": 19
+    },
+    "L00085": {
+      "lemma": "домъ",
+      "upos": "NOUN",
+      "meaning_ru": "дом, домовладение, жилище",
+      "agree": 12,
+      "verses": 12
+    },
+    "L00087": {
+      "lemma": "рѣшити",
+      "upos": "VERB",
+      "meaning_ru": "решить, разрешить",
+      "agree": 0,
+      "verses": 14
+    },
+    "L00088": {
+      "lemma": "градъ",
+      "upos": "NOUN",
+      "meaning_ru": "город, столица",
+      "agree": 12,
+      "verses": 14
+    },
+    "L00091": {
+      "lemma": "единъ",
+      "upos": "NOUN",
+      "meaning_ru": "один",
+      "agree": 16,
+      "verses": 37
+    },
+    "L00093": {
+      "lemma": "мѣсто",
+      "upos": "NOUN",
+      "meaning_ru": "место",
+      "agree": 8,
+      "verses": 9
+    },
+    "L00095": {
+      "lemma": "слава",
+      "upos": "NOUN",
+      "meaning_ru": "слава, хвала, похвала",
+      "agree": 5,
+      "verses": 11
+    },
+    "L00098": {
+      "lemma": "миръ",
+      "upos": "NOUN",
+      "meaning_ru": "мир, мирный",
+      "agree": 6,
+      "verses": 8
+    },
+    "L00099": {
+      "lemma": "отъвѣштати",
+      "upos": "VERB",
+      "meaning_ru": "отвести",
+      "agree": 5,
+      "verses": 9
+    },
+    "L00101": {
+      "lemma": "врѣмꙙ",
+      "upos": "NOUN",
+      "meaning_ru": "время",
+      "agree": 5,
+      "verses": 5
+    },
+    "L00104": {
+      "lemma": "рѫцѣ",
+      "upos": "NOUN",
+      "meaning_ru": "рука",
+      "agree": 7,
+      "verses": 7
+    },
+    "L00105": {
+      "lemma": "видѣти",
+      "upos": "VERB",
+      "meaning_ru": "видеть, увидеть",
+      "agree": 24,
+      "verses": 27
+    },
+    "L00109": {
+      "lemma": "очи",
+      "upos": "NOUN",
+      "meaning_ru": "глаза",
+      "agree": 3,
+      "verses": 6
+    },
+    "L00111": {
+      "lemma": "стати",
+      "upos": "VERB",
+      "meaning_ru": "стать, статься",
+      "agree": 10,
+      "verses": 18
+    },
+    "L00112": {
+      "lemma": "день",
+      "upos": "NOUN",
+      "meaning_ru": "день, денъ, Денье",
+      "agree": 9,
+      "verses": 10
+    },
+    "L00113": {
+      "lemma": "отецъ",
+      "upos": "NOUN",
+      "meaning_ru": "отец",
+      "agree": 2,
+      "verses": 9
+    },
+    "L00114": {
+      "lemma": "сице",
+      "upos": "VERB",
+      "meaning_ru": "быть, существовать",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00116": {
+      "lemma": "дьни",
+      "upos": "NOUN",
+      "meaning_ru": "день, дни, дневной",
+      "agree": 10,
+      "verses": 21
+    },
+    "L00118": {
+      "lemma": "оуже",
+      "upos": "ADV",
+      "meaning_ru": "уже",
+      "agree": 1,
+      "verses": 1
+    },
+    "L00121": {
+      "lemma": "можети",
+      "upos": "VERB",
+      "meaning_ru": "мочь, можешь, можем",
+      "agree": 3,
+      "verses": 5
+    },
+    "L00122": {
+      "lemma": "истинѫ",
+      "upos": "NOUN",
+      "meaning_ru": "истина",
+      "agree": 2,
+      "verses": 4
+    },
+    "L00123": {
+      "lemma": "пѫти",
+      "upos": "NOUN",
+      "meaning_ru": "путь, дорога",
+      "agree": 13,
+      "verses": 15
+    },
+    "L00125": {
+      "lemma": "гласъ",
+      "upos": "NOUN",
+      "meaning_ru": "глас, глава, глагол",
+      "agree": 4,
+      "verses": 25
+    },
+    "L00126": {
+      "lemma": "вѣрѫ",
+      "upos": "NOUN",
+      "meaning_ru": "вера",
+      "agree": 8,
+      "verses": 14
+    },
+    "L00129": {
+      "lemma": "чловѣкъ",
+      "upos": "NOUN",
+      "meaning_ru": "человек",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00131": {
+      "lemma": "беꙁ",
+      "upos": "ADV",
+      "meaning_ru": "без",
+      "agree": 1,
+      "verses": 2
+    },
+    "L00133": {
+      "lemma": "огнь",
+      "upos": "NOUN",
+      "meaning_ru": "огнь",
+      "agree": 1,
+      "verses": 10
+    },
+    "L00134": {
+      "lemma": "идти",
+      "upos": "VERB",
+      "meaning_ru": "идти",
+      "agree": 0,
+      "verses": 23
+    },
+    "L00135": {
+      "lemma": "милость",
+      "upos": "NOUN",
+      "meaning_ru": "милость, милосердие",
+      "agree": 13,
+      "verses": 14
+    },
+    "L00136": {
+      "lemma": "послaти",
+      "upos": "VERB",
+      "meaning_ru": "отправить, послать",
+      "agree": 13,
+      "verses": 22
+    },
+    "L00137": {
+      "lemma": "дъхъ",
+      "upos": "NOUN",
+      "meaning_ru": "дыхание",
+      "agree": 1,
+      "verses": 15
+    },
+    "L00138": {
+      "lemma": "добро",
+      "upos": "NOUN",
+      "meaning_ru": "хорошо, благо",
+      "agree": 0,
+      "verses": 8
+    },
+    "L00139": {
+      "lemma": "изиди",
+      "upos": "VERB",
+      "meaning_ru": "уходить, уйти",
+      "agree": 0,
+      "verses": 12
+    },
+    "L00140": {
+      "lemma": "еда",
+      "upos": "NOUN",
+      "meaning_ru": "еда",
+      "agree": 0,
+      "verses": 11
+    },
+    "L00141": {
+      "lemma": "жена",
+      "upos": "NOUN",
+      "meaning_ru": "жена",
+      "agree": 11,
+      "verses": 11
+    },
+    "L00142": {
+      "lemma": "с҃на",
+      "upos": "NOUN",
+      "meaning_ru": "сон",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00145": {
+      "lemma": "слышати",
+      "upos": "VERB",
+      "meaning_ru": "слышать",
+      "agree": 4,
+      "verses": 12
+    },
+    "L00146": {
+      "lemma": "много",
+      "upos": "ADV",
+      "meaning_ru": "много, многим, многими",
+      "agree": 2,
+      "verses": 2
+    },
+    "L00147": {
+      "lemma": "абие",
+      "upos": "VERB",
+      "meaning_ru": "не быть",
+      "agree": 0,
+      "verses": 5
+    },
+    "L00148": {
+      "lemma": "дроугъ",
+      "upos": "NOUN",
+      "meaning_ru": "друг, друга, други",
+      "agree": 9,
+      "verses": 12
+    },
+    "L00149": {
+      "lemma": "г҃а",
+      "upos": "NOUN",
+      "meaning_ru": "глаз",
+      "agree": 0,
+      "verses": 3
+    },
+    "L00150": {
+      "lemma": "рѣхъ",
+      "upos": "VERB",
+      "meaning_ru": "отрицать, отрицательная частица",
+      "agree": 0,
+      "verses": 3
+    },
+    "L00151": {
+      "lemma": "рабъ",
+      "upos": "NOUN",
+      "meaning_ru": "раб, рабин, рабинь",
+      "agree": 10,
+      "verses": 13
+    },
+    "L00153": {
+      "lemma": "народъ",
+      "upos": "NOUN",
+      "meaning_ru": "народ, народы, народу",
+      "agree": 14,
+      "verses": 14
+    },
+    "L00157": {
+      "lemma": "лицо",
+      "upos": "NOUN",
+      "meaning_ru": "лицо, лицемер",
+      "agree": 12,
+      "verses": 12
+    },
+    "L00160": {
+      "lemma": "оуста",
+      "upos": "NOUN",
+      "meaning_ru": "услышать, услышав",
+      "agree": 5,
+      "verses": 15
+    },
+    "L00162": {
+      "lemma": "г҃лѭшти",
+      "upos": "VERB",
+      "meaning_ru": "голова",
+      "agree": 0,
+      "verses": 16
+    },
+    "L00163": {
+      "lemma": "творити",
+      "upos": "VERB",
+      "meaning_ru": "творить, создавать, производить",
+      "agree": 4,
+      "verses": 16
+    },
+    "L00164": {
+      "lemma": "иди",
+      "upos": "VERB",
+      "meaning_ru": "идти",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00165": {
+      "lemma": "молитва",
+      "upos": "NOUN",
+      "meaning_ru": "молитва",
+      "agree": 4,
+      "verses": 7
+    },
+    "L00166": {
+      "lemma": "тѣло",
+      "upos": "NOUN",
+      "meaning_ru": "тело",
+      "agree": 9,
+      "verses": 9
+    },
+    "L00167": {
+      "lemma": "законъ",
+      "upos": "NOUN",
+      "meaning_ru": "закон, законъ",
+      "agree": 6,
+      "verses": 6
+    },
+    "L00168": {
+      "lemma": "чловѣкъ",
+      "upos": "NOUN",
+      "meaning_ru": "человек",
+      "agree": 10,
+      "verses": 12
+    },
+    "L00169": {
+      "lemma": "хлѣбъ",
+      "upos": "NOUN",
+      "meaning_ru": "хлѣбъ",
+      "agree": 0,
+      "verses": 14
+    },
+    "L00170": {
+      "lemma": "рѫкѫ",
+      "upos": "NOUN",
+      "meaning_ru": "рука",
+      "agree": 16,
+      "verses": 16
+    },
+    "L00171": {
+      "lemma": "фарисѣи",
+      "upos": "NOUN",
+      "meaning_ru": "фарисеи",
+      "agree": 11,
+      "verses": 11
+    },
+    "L00173": {
+      "lemma": "елико",
+      "upos": "ADV",
+      "meaning_ru": "так, как",
+      "agree": 1,
+      "verses": 5
+    },
+    "L00175": {
+      "lemma": "петръ",
+      "upos": "PROPN",
+      "meaning_ru": "Петр, Петра, Петров",
+      "agree": 17,
+      "verses": 18
+    },
+    "L00177": {
+      "lemma": "родъ",
+      "upos": "NOUN",
+      "meaning_ru": "род, родитель, родство",
+      "agree": 14,
+      "verses": 15
+    },
+    "L00178": {
+      "lemma": "тѣмь",
+      "upos": "NOUN",
+      "meaning_ru": "темнота",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00181": {
+      "lemma": "зане",
+      "upos": "ADV",
+      "meaning_ru": "все же, даже если",
+      "agree": 0,
+      "verses": 5
+    },
+    "L00183": {
+      "lemma": "понести",
+      "upos": "VERB",
+      "meaning_ru": "нести",
+      "agree": 0,
+      "verses": 4
+    },
+    "L00184": {
+      "lemma": "десѧтъ",
+      "upos": "NUM",
+      "meaning_ru": "десять, десятый, десятки",
+      "agree": 1,
+      "verses": 20
+    },
+    "L00187": {
+      "lemma": "дѣла",
+      "upos": "NOUN",
+      "meaning_ru": "дело, дѣло",
+      "agree": 16,
+      "verses": 16
+    },
+    "L00188": {
+      "lemma": "хошти",
+      "upos": "VERB",
+      "meaning_ru": "хотеть, желать",
+      "agree": 1,
+      "verses": 4
+    },
+    "L00190": {
+      "lemma": "животъ",
+      "upos": "NOUN",
+      "meaning_ru": "живот",
+      "agree": 5,
+      "verses": 9
+    },
+    "L00191": {
+      "lemma": "врагъ",
+      "upos": "NOUN",
+      "meaning_ru": "враг, враги, вражда",
+      "agree": 7,
+      "verses": 8
+    },
+    "L00192": {
+      "lemma": "небо",
+      "upos": "NOUN",
+      "meaning_ru": "небо, небеса, небесное",
+      "agree": 3,
+      "verses": 3
+    },
+    "L00193": {
+      "lemma": "блаженъ",
+      "upos": "ADJ",
+      "meaning_ru": "счастливый, блаженный",
+      "agree": 2,
+      "verses": 2
+    },
+    "L00194": {
+      "lemma": "заповѣдь",
+      "upos": "NOUN",
+      "meaning_ru": "заповедь",
+      "agree": 3,
+      "verses": 6
+    },
+    "L00195": {
+      "lemma": "свѣтъ",
+      "upos": "NOUN",
+      "meaning_ru": "свет, светло, светлое",
+      "agree": 7,
+      "verses": 9
+    },
+    "L00196": {
+      "lemma": "чъто",
+      "upos": "ADV",
+      "meaning_ru": "все, всякий",
+      "agree": 0,
+      "verses": 7
+    },
+    "L00198": {
+      "lemma": "сила",
+      "upos": "NOUN",
+      "meaning_ru": "сила",
+      "agree": 5,
+      "verses": 8
+    },
+    "L00199": {
+      "lemma": "о҅баче",
+      "upos": "ADV",
+      "meaning_ru": "впрочем, однако",
+      "agree": 3,
+      "verses": 9
+    },
+    "L00200": {
+      "lemma": "видѣти",
+      "upos": "VERB",
+      "meaning_ru": "видеть, увидеть",
+      "agree": 1,
+      "verses": 10
+    },
+    "L00202": {
+      "lemma": "доньдеже",
+      "upos": "ADV",
+      "meaning_ru": "внизу",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00204": {
+      "lemma": "два",
+      "upos": "NUM",
+      "meaning_ru": "два",
+      "agree": 5,
+      "verses": 9
+    },
+    "L00205": {
+      "lemma": "мѫжа",
+      "upos": "NOUN",
+      "meaning_ru": "муж, мужчина",
+      "agree": 2,
+      "verses": 10
+    },
+    "L00206": {
+      "lemma": "плодъ",
+      "upos": "NOUN",
+      "meaning_ru": "плод",
+      "agree": 6,
+      "verses": 7
+    },
+    "L00207": {
+      "lemma": "мало",
+      "upos": "ADJ",
+      "meaning_ru": "мало, мал, малъ",
+      "agree": 1,
+      "verses": 3
+    },
+    "L00209": {
+      "lemma": "дрѣво",
+      "upos": "NOUN",
+      "meaning_ru": "дерево",
+      "agree": 4,
+      "verses": 5
+    },
+    "L00210": {
+      "lemma": "отидти",
+      "upos": "VERB",
+      "meaning_ru": "уходить, уйти",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00211": {
+      "lemma": "томь",
+      "upos": "NOUN",
+      "meaning_ru": "туман, туманность",
+      "agree": 0,
+      "verses": 4
+    },
+    "L00212": {
+      "lemma": "мати",
+      "upos": "NOUN",
+      "meaning_ru": "мать",
+      "agree": 5,
+      "verses": 5
+    },
+    "L00217": {
+      "lemma": "чловѣкъ",
+      "upos": "NOUN",
+      "meaning_ru": "человек",
+      "agree": 10,
+      "verses": 12
+    },
+    "L00218": {
+      "lemma": "имъ",
+      "upos": "NOUN",
+      "meaning_ru": "имя",
+      "agree": 1,
+      "verses": 6
+    },
+    "L00219": {
+      "lemma": "сѫдити",
+      "upos": "VERB",
+      "meaning_ru": "судить",
+      "agree": 7,
+      "verses": 7
+    },
+    "L00220": {
+      "lemma": "неже",
+      "upos": "ADV",
+      "meaning_ru": "вот, именно",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00221": {
+      "lemma": "дати",
+      "upos": "VERB",
+      "meaning_ru": "дать",
+      "agree": 4,
+      "verses": 5
+    },
+    "L00222": {
+      "lemma": "бѣсъ",
+      "upos": "NOUN",
+      "meaning_ru": "бѣс, бѣсъ",
+      "agree": 0,
+      "verses": 15
+    },
+    "L00223": {
+      "lemma": "грѣхъ",
+      "upos": "NOUN",
+      "meaning_ru": "грех",
+      "agree": 6,
+      "verses": 6
+    },
+    "L00224": {
+      "lemma": "видѣти",
+      "upos": "VERB",
+      "meaning_ru": "видеть, увидеть, увидели",
+      "agree": 1,
+      "verses": 5
+    },
+    "L00225": {
+      "lemma": "обрѣти",
+      "upos": "VERB",
+      "meaning_ru": "найти, обрести",
+      "agree": 1,
+      "verses": 17
+    },
+    "L00226": {
+      "lemma": "въстати",
+      "upos": "VERB",
+      "meaning_ru": "встать",
+      "agree": 8,
+      "verses": 14
+    },
+    "L00227": {
+      "lemma": "пророкъ",
+      "upos": "NOUN",
+      "meaning_ru": "пророк, пророки",
+      "agree": 3,
+      "verses": 5
+    },
+    "L00229": {
+      "lemma": "помиловати",
+      "upos": "VERB",
+      "meaning_ru": "простить, оправдать",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00230": {
+      "lemma": "оставити",
+      "upos": "VERB",
+      "meaning_ru": "оставить, оставь",
+      "agree": 3,
+      "verses": 6
+    },
+    "L00231": {
+      "lemma": "море",
+      "upos": "NOUN",
+      "meaning_ru": "море",
+      "agree": 9,
+      "verses": 9
+    },
+    "L00233": {
+      "lemma": "мъноѕи",
+      "upos": "VERB",
+      "meaning_ru": "много, многое, множественное число",
+      "agree": 19,
+      "verses": 27
+    },
+    "L00234": {
+      "lemma": "вѣсти",
+      "upos": "VERB",
+      "meaning_ru": "вести",
+      "agree": 0,
+      "verses": 5
+    },
+    "L00235": {
+      "lemma": "зъло",
+      "upos": "ADJ",
+      "meaning_ru": "зло, злобное, злой",
+      "agree": 0,
+      "verses": 6
+    },
+    "L00238": {
+      "lemma": "тогда",
+      "upos": "ADV",
+      "meaning_ru": "в то время",
+      "agree": 0,
+      "verses": 3
+    },
+    "L00240": {
+      "lemma": "часъ",
+      "upos": "NOUN",
+      "meaning_ru": "время, момент",
+      "agree": 0,
+      "verses": 3
+    },
+    "L00241": {
+      "lemma": "горе",
+      "upos": "ADV",
+      "meaning_ru": "горе",
+      "agree": 21,
+      "verses": 23
+    },
+    "L00242": {
+      "lemma": "ц҃срствие",
+      "upos": "NOUN",
+      "meaning_ru": "царство",
+      "agree": 8,
+      "verses": 8
+    },
+    "L00243": {
+      "lemma": "село",
+      "upos": "NOUN",
+      "meaning_ru": "село",
+      "agree": 0,
+      "verses": 8
+    },
+    "L00245": {
+      "lemma": "въкоусити",
+      "upos": "VERB",
+      "meaning_ru": "въкоупѣ, въкоусити",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00247": {
+      "lemma": "хотѣти",
+      "upos": "VERB",
+      "meaning_ru": "хотеть, хотеться",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00248": {
+      "lemma": "три",
+      "upos": "NUM",
+      "meaning_ru": "три",
+      "agree": 5,
+      "verses": 5
+    },
+    "L00250": {
+      "lemma": "июдеи",
+      "upos": "NOUN",
+      "meaning_ru": "йудеи",
+      "agree": 0,
+      "verses": 15
+    },
+    "L00251": {
+      "lemma": "иоанъ",
+      "upos": "PROPN",
+      "meaning_ru": "Иоанн, Иоанна, Иоаннов",
+      "agree": 5,
+      "verses": 5
+    },
+    "L00252": {
+      "lemma": "избавити",
+      "upos": "VERB",
+      "meaning_ru": "избавить, избавлять",
+      "agree": 9,
+      "verses": 17
+    },
+    "L00254": {
+      "lemma": "ити",
+      "upos": "VERB",
+      "meaning_ru": "идти",
+      "agree": 3,
+      "verses": 5
+    },
+    "L00255": {
+      "lemma": "риза",
+      "upos": "NOUN",
+      "meaning_ru": "одежда, одежды",
+      "agree": 6,
+      "verses": 8
+    },
+    "L00256": {
+      "lemma": "тъкмо",
+      "upos": "ADV",
+      "meaning_ru": "ровно, точно, именно",
+      "agree": 0,
+      "verses": 3
+    },
+    "L00257": {
+      "lemma": "начинати",
+      "upos": "VERB",
+      "meaning_ru": "начинать",
+      "agree": 0,
+      "verses": 6
+    },
+    "L00258": {
+      "lemma": "абье",
+      "upos": "VERB",
+      "meaning_ru": "не быть",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00259": {
+      "lemma": "врата",
+      "upos": "NOUN",
+      "meaning_ru": "ворота, врата, вратарь",
+      "agree": 4,
+      "verses": 4
+    },
+    "L00260": {
+      "lemma": "подобати",
+      "upos": "VERB",
+      "meaning_ru": "подобать, подобаться",
+      "agree": 0,
+      "verses": 6
+    },
+    "L00264": {
+      "lemma": "пѧть",
+      "upos": "NOUN",
+      "meaning_ru": "путь, дорога",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00265": {
+      "lemma": "оучити",
+      "upos": "VERB",
+      "meaning_ru": "учить",
+      "agree": 5,
+      "verses": 6
+    },
+    "L00268": {
+      "lemma": "пѣснь",
+      "upos": "NOUN",
+      "meaning_ru": "пѣснь, пѣсни",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00269": {
+      "lemma": "лѣтъ",
+      "upos": "NOUN",
+      "meaning_ru": "год, время, сезон",
+      "agree": 4,
+      "verses": 13
+    },
+    "L00270": {
+      "lemma": "колико",
+      "upos": "ADV",
+      "meaning_ru": "сколько",
+      "agree": 1,
+      "verses": 9
+    },
+    "L00272": {
+      "lemma": "власть",
+      "upos": "NOUN",
+      "meaning_ru": "власть, владыка",
+      "agree": 1,
+      "verses": 1
+    },
+    "L00273": {
+      "lemma": "имѣти",
+      "upos": "VERB",
+      "meaning_ru": "иметь",
+      "agree": 5,
+      "verses": 10
+    },
+    "L00275": {
+      "lemma": "достоинъ",
+      "upos": "VERB",
+      "meaning_ru": "быть достойным, достоинство",
+      "agree": 0,
+      "verses": 3
+    },
+    "L00276": {
+      "lemma": "ч҃къ",
+      "upos": "NOUN",
+      "meaning_ru": "чек",
+      "agree": 0,
+      "verses": 2
+    },
+    "L00277": {
+      "lemma": "бес",
+      "upos": "NOUN",
+      "meaning_ru": "дьявол, бесовский дух",
+      "agree": 0,
+      "verses": 1
+    },
+    "L00278": {
+      "lemma": "еѩ",
+      "upos": "ADV",
+      "meaning_ru": "вот, именно",
+      "agree": 0,
+      "verses": 9
+    }
+  }
+}

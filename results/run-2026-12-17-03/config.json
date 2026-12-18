@@ -1,0 +1,38 @@
+{
+  "run_id": "run-2026-12-17-03",
+  "task": "meaning induction (agent step 2)",
+  "agent_version": "meanings-v1",
+  "prompt_version": "meaning-v2",
+  "system_prompt": "You are an expert in Old Church Slavonic and in Russian. You give the meanings of Old Church Slavonic words. You answer with JSON only.",
+  "mode": "verses",
+  "started": "2026-12-17T15:01:39+00:00",
+  "source_run": "run-2026-12-17-01",
+  "source_lexicon_sha1": "8afe88cd92a7ed70b47f47ada75d2dad2f4bb468",
+  "parallel": "data/parallel_ocs_ru_v3.jsonl",
+  "parallel_sha1": "568fd10de4b6fc0aa1af214f28d0512343ce0d5c",
+  "verses_split": "train",
+  "n_shown": 5,
+  "n_check": 8,
+  "revise_below": 0.5,
+  "content_upos": [
+    "NOUN",
+    "VERB",
+    "ADJ",
+    "ADV",
+    "PROPN",
+    "NUM"
+  ],
+  "model": "qwen3:8b",
+  "host": "http://localhost:11434",
+  "think": false,
+  "temperature": 0.0,
+  "seed": 42,
+  "num_ctx": 16384,
+  "tools": "mcp",
+  "model_info": {
+    "ollama_version": "0.40.21",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "quantization": "Q4_K_M",
+    "parameter_size": "8.2B"
+  }
+}

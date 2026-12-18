@@ -11,6 +11,11 @@ own, with no lexicon. The translations are scored against the Russian Synodal Bi
     python -m evaluation.run_translation --split test --confirm-test --shots 5
     python -m evaluation.run_translation --backend gemini --split test --confirm-test --shots 0
     python -m evaluation.run_translation --resume run-2026-12-15-02
+    python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run-2026-12-17-03/lexicon.jsonl
+
+With --lexicon (task M2-A9a), each verse's prompt also lists the Russian meanings that an agent lexicon
+(agents/induce_meanings.py) gives for its words, one verse per request. Compare two runs on the same
+verses with evaluation/compare_translation.py.
 
 Test set: the records Lucy's script marks member2_test_eligible (all their UD sentences are from
 the test split, no Codex Zographensis Matthew 6), minus data/translation_test_exclusions.csv:
@@ -41,6 +46,7 @@ from pathlib import Path
 
 if __package__ in (None, ""):  # allow `python evaluation/run_translation.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from agents.lexicon import form_key  # noqa: E402
 from evaluation import run_baseline as rb  # noqa: E402
 from tools.model_client import UnifiedModelClient  # noqa: E402
 from tools.run_logger import RunLogger  # noqa: E402
@@ -64,6 +70,52 @@ PROMPTS = {
                              "(no letters such as ѣ, ѧ, ѫ, і, and no ъ at the end of words). Do not copy "
                              "the Old Church Slavonic text: translate every word."),
 }
+
+
+MEANINGS_SUFFIX = "+meanings"
+MEANINGS_HEADER = ("Meanings of some of these words, from a lexicon that our agent built automatically (the word "
+                   "as written in the text, its dictionary form and part of speech, then Russian words that "
+                   "translate it). The lexicon can be wrong: use a meaning only where it fits the text.")
+UPOS_NAMES = {"NOUN": "noun", "VERB": "verb", "ADJ": "adjective", "ADV": "adverb", "PROPN": "proper noun",
+              "NUM": "numeral"}
+
+
+def load_meanings(path):
+    """An agent lexicon with meanings -> {form key: {"lemma", "upos", "meaning_ru"}}. Entries without a Russian
+    meaning are left out; a form claimed by several entries keeps the one with the highest confidence."""
+    index = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        meaning = (entry.get("meaning_ru") or "").strip()
+        if not meaning:
+            continue
+        candidate = {"lemma": entry["lemma"], "upos": entry.get("upos", ""), "meaning_ru": meaning,
+                     "confidence": float(entry.get("confidence") or 0)}
+        for a in entry.get("form_analyses", []):
+            key = a.get("key") or form_key(a["form"])
+            if key not in index or candidate["confidence"] > index[key]["confidence"]:
+                index[key] = candidate
+    return index
+
+
+def meaning_hints(text, index):
+    """The words of one verse that the lexicon gives a meaning for, in order, each once."""
+    hints, seen = [], set()
+    for word in text.split():
+        key = form_key(word)
+        if key in index and key not in seen:
+            seen.add(key)
+            hints.append({"form": word, **{k: index[key][k] for k in ("lemma", "upos", "meaning_ru")}})
+    return hints
+
+
+def hints_block(hints):
+    if not hints:
+        return ""
+    return "\n".join([MEANINGS_HEADER] + [
+        f"- {h['form']} ({h['lemma']}, {UPOS_NAMES.get(h['upos'], h['upos'].lower())}): {h['meaning_ru']}" for h in hints])
 
 
 def group_of(record):
@@ -130,11 +182,13 @@ def examples_block(examples):
     return "\n\n".join(lines)
 
 
-def build_prompt(text, examples=(), feedback=None, instructions=INSTRUCTIONS):
+def build_prompt(text, examples=(), feedback=None, instructions=INSTRUCTIONS, hints=None):
     parts = [instructions]
     block = examples_block(examples)
     if block:
         parts.append(block)
+    if hints:
+        parts.append(hints_block(hints))
     parts.append(f"Text: {text}")
     if feedback:
         parts.append(f"Your previous answer could not be used ({feedback[1]}):\n{feedback[0][:1500]}\n\nAnswer again.")
@@ -250,11 +304,12 @@ def report(scores):
 # ---------------------------------------------------------------------------
 # The run
 # ---------------------------------------------------------------------------
-def translate_one(client, text, examples, temperature, sink, use_schema, instructions=INSTRUCTIONS, think=False):
+def translate_one(client, text, examples, temperature, sink, use_schema, instructions=INSTRUCTIONS, think=False,
+                  hints=None):
     attempts, feedback = [], None
     for attempt in (1, 2):
         sink.clear()
-        prompt = build_prompt(text, examples, feedback, instructions)
+        prompt = build_prompt(text, examples, feedback, instructions, hints)
         record = {"attempt": attempt, "prompt": prompt}
         started = time.perf_counter()
         try:
@@ -334,6 +389,9 @@ def parse_args(argv):
     ap.add_argument("--rpm", type=float, default=None, help="requests per minute (default: none ollama, 4 gemini)")
     ap.add_argument("--timeout", type=float, default=1800, help="seconds before one request is given up")
     ap.add_argument("--no-schema", action="store_true")
+    ap.add_argument("--lexicon", metavar="LEXICON_JSONL",
+                    help="add the Russian meanings of an agent lexicon (agents/induce_meanings.py) as hints, "
+                         "one verse per request")
     ap.add_argument("--resume", metavar="RUN_ID")
     return ap.parse_args(argv)
 
@@ -359,6 +417,17 @@ def main(argv=None):
     else:
         is_api = args.backend == "gemini"
         think = None if is_api else args.think == "on"
+        lexicon = Path(args.lexicon) if args.lexicon else None
+        if lexicon is not None:
+            if not lexicon.exists():
+                print(f"No lexicon at {lexicon}.")
+                return 2
+            if (args.batch or (60 if is_api else 1)) != 1:
+                print("--lexicon gives each verse its own hints, so it works one verse per request: add --batch 1.")
+                return 2
+            if not load_meanings(lexicon):
+                print(f"{lexicon} has no Russian meanings (run agents/induce_meanings.py on it first).")
+                return 2
         chosen = select(records, args.split, load_exclusions())
         if args.limit:
             chosen = rb.spread(chosen, args.limit)
@@ -378,6 +447,12 @@ def main(argv=None):
                   "record_ids": [record_id(r) for r in chosen],
                   "shots": args.shots, "fewshot_ids": [record_id(r) for r in pick_examples(records, args.shots)],
                   "near_verbatim_threshold": NEAR_VERBATIM}
+        if lexicon is not None:
+            lex = lexicon.resolve()
+            config.update(task="translation OCS -> Russian (meaning hints from an agent lexicon)",
+                          prompt_version=args.prompt + MEANINGS_SUFFIX, hints_header=MEANINGS_HEADER,
+                          lexicon=str(lex.relative_to(REPO)) if lex.is_relative_to(REPO) else str(lex),
+                          lexicon_sha1=hashlib.sha1(lex.read_bytes()).hexdigest())
         if not is_api:
             config["model_info"] = rb.ollama_info(config["host"], config["model"])
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -387,6 +462,16 @@ def main(argv=None):
     by_id = {record_id(r): r for r in records}
     chosen = [by_id[i] for i in config["record_ids"]]
     examples = [by_id[i] for i in config["fewshot_ids"]]
+    meanings = None
+    if config.get("lexicon"):
+        lex = REPO / config["lexicon"] if not Path(config["lexicon"]).is_absolute() else Path(config["lexicon"])
+        if not lex.exists() or hashlib.sha1(lex.read_bytes()).hexdigest() != config["lexicon_sha1"]:
+            print(f"The lexicon {config['lexicon']} is missing or changed since this run started; start a new run.")
+            return 2
+        meanings = load_meanings(lex)
+        counts = [len(meaning_hints(r["cu"], meanings)) for r in chosen]
+        print(f"Meaning hints from {config['lexicon']}: {len(meanings)} word forms; {sum(1 for c in counts if c)} of "
+              f"{len(chosen)} verses get at least one, {sum(counts) / max(1, len(chosen)):.1f} per verse on average.")
     sink = {}
     if config["backend_name"] == "gemini":
         rb.load_dotenv(REPO, REPO.parent)
@@ -423,7 +508,8 @@ def main(argv=None):
         if config["batch"] == 1:
             for i, r in enumerate(todo, 1):
                 translation, attempts = translate_one(client, r["cu"], examples, config["temperature"], sink,
-                                                      config["json_schema"], instructions, bool(config.get("think")))
+                                                      config["json_schema"], instructions, bool(config.get("think")),
+                                                      meaning_hints(r["cu"], meanings) if meanings else None)
                 if translation is None and rb.unanswered(["x"], {"x": attempts}):
                     raise rb.NoAnswer(f"no answer for {record_id(r)} after two tries ({attempts[-1]['error']})")
                 save(r, translation, attempts)

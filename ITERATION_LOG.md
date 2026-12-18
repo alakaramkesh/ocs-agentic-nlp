@@ -22,6 +22,7 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 11 | 2026-12-16 | run-2026-12-16-03 | Agent v1 (seeded with Lucy's sketch) lexicon alone (words not in the lexicon are copied) | 49.6 | 48.0 | 62.2 | 32.6 | — |
 | 12 | 2026-12-16 | run-2026-12-16-05 | Qwen few-shot + Lucy's seed + agent v1 lexicon as hints (v1+seed+lexicon) | 54.4 | 53.7 | 76.1 | 37.1 | 27.1 |
 | 13 | 2026-12-17 | run-2026-12-17-01 | Agent v2 (lemma check and repair over v1) lexicon alone (words not in the lexicon are copied) | 50.9 | 49.4 | 62.2 | 32.6 | — |
+| 14 | 2026-12-17 | run-2026-12-17-05 | Qwen few-shot + Lucy's seed + agent v2 lexicon as hints (v1+seed+lexicon) | 55.7 | 55.0 | 75.9 | 37.0 | 30.2 |
 
 ## Entries
 
@@ -113,6 +114,15 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Limits:** the checks see only lemmas that are not words or not infinitives; a wrong lemma that is a real word (another form, another word) passes, and the grouping errors and seed attraction of entry 11 are untouched. Qwen kept 16 lemmas that fail a check.
 - **Next:** Qwen + seed + v2 lexicon as hints, against run 12 (54.4%) and Qwen + seed alone (55.7%).
 
+### 14 · 2026-12-17 · Qwen + seed + agent v2 lexicon
+
+- **Condition:** as run 12, with the v2 lexicon (run-2026-12-17-01) instead of v1.
+- **Result:** lemma 55.7%, strict 55.0%, UPOS 75.9%, FEATS 37.0%; 30.2 s per sentence.
+- **Against run 12 (v1 lexicon):** lemma +1.3 (paired bootstrap 95% CI +0.8 to +2.0), UPOS −0.2 (−0.5 to 0.0), FEATS −0.1 (−0.5 to +0.3). The lemma repairs of v2 carry through to Qwen.
+- **Against Qwen + seed alone (run 9):** lemma 0.0 (−1.2 to +1.2), strict +0.5 (−0.6 to +1.7), UPOS −1.8 (−3.0 to −0.6), FEATS −3.5 (−4.8 to −2.4). On the 787 dev words covered by the agent's own entries: lemma 46.3% with the hints, 46.5% without.
+- **Against Qwen few-shot (run 4):** lemma +9.3 (+7.7 to +11.1), all of it from the seed.
+- **Takeaway:** with the checks, the agent's lexicon no longer lowers lemma accuracy, but it adds nothing over the seed, and its parts of speech and features still pull Qwen down. Next options: give only the agent's lemmas as hints (parts of speech and features from the seed only), or improve the entries with Lucy's audit.
+
 ## Test-set baselines (lemma, UPOS, FEATS; used once)
 
 The fixed test sample (`evaluation/samples/test_500.txt`: 500 sentences, 4,675 words; 310 biblical, 190 non-biblical), scored once for the baselines. Same settings as entries 3 and 4 (prompt v1, thinking off).
@@ -157,6 +167,25 @@ All 653 test verses (424 Gospels, 229 Psalms), prompt tr-v2, thinking off. Copyi
 - **Result:** the examples add +4.6 chrF (paired bootstrap 95% CI +4.0 to +5.3) and +3.4 BLEU (+2.8 to +4.1); the gain is larger for the Gospels (+5.5) than for the Psalms (+2.8). Qwen still leaves 44% of the verses closer to the Old Church Slavonic than to the Russian.
 - **Memorization:** no verse is a near-verbatim copy of the Synodal text in either run.
 - **Note:** on the 20 dev verses the Psalms looked much harder than the Gospels; on the full test set the gap is small. 20 verses (7 Psalms) were enough to choose settings, not to estimate scores.
+
+## Meanings (agent step 2, scored on the dev verses of the parallel corpus)
+
+Score: for each content word with a meaning, the share of its dev verses (690 verses whose sentences are all in UD dev) whose Russian translation uses the meaning (a word starting like one of its Russian words), averaged over words. A rough proxy: a free translation can miss a right meaning, and a short stem can match by chance. `agents/score_meanings.py`.
+
+| # | Date | Run | What changed | Words with a meaning | Dev agreement per word | Per verse |
+|---|---|---|---|---|---|---|
+| M1 | 2026-12-17 | run-2026-12-17-04 | Qwen3-8B gives the meaning from the lemma and its forms alone (no verses, no check) | 184 of 185 | 44.2% | 48.9% |
+| M2 | 2026-12-17 | run-2026-12-17-03 | Agent: up to 5 training verses with their Russian translation, checked on up to 8 held-out training verses, revised once | 173 of 185 | **62.1%** | **62.7%** |
+
+### M1–M2 · 2026-12-17 · Meanings from the parallel corpus
+
+- **Setup:** the content words (nouns, verbs, adjectives, adverbs, proper nouns, numerals) of the v2 lexicon, 185 entries. Qwen3-8B, thinking off, tools through MCP. Prompt meaning-v2 (the pilot run-2026-12-17-02, prompt meaning-v1, gave descriptions such as "отрицательная частица" for не; not resumed).
+- **M2 run:** 116 meanings agreed with the held-out verses at once, 16 were revised and then agreed better, 33 revisions did not help (the first kept), 8 had no verse left to check, 10 words have no training verse (their forms never occur in the parallel corpus: ꙗкоже, for one, is spelled ѣкоже there), 2 without an answer. 65.1% of the held-out training verses agree. 25 min.
+- **Result:** on the 157 words both runs gave a meaning that occur in dev, M2 − M1 = **+17.9 points** per word (95% bootstrap CI over words +12.8 to +23.5). Nouns 73.0%, verbs 46.3%, adverbs 56.5% (M2).
+- **Examples (M2):** не → не, бо → ибо, тъгда → тогда, рещи → говорить, сказать, градъ → город, пакъ → опять, снова. Without verses (M1) the model often answers in Old Church Slavonic spelling (не → "не, нѣ, нѣи"; бо → "бо, Їбо") or guesses (а → "всё, полностью").
+- **Errors that come from the lexicon, not this step:** г҃ла (a titlo form of глаголати, made a noun by the agent) → голова; нести (нѣстъ "is not", wrongly repaired by v2) → не. A meaning that no held-out verse agrees with is a sign of a bad entry.
+- **Caveat:** the dev references are the same Synodal translation as the training verses, so M2 partly learns the translator's word choices; that is what translation hints need, but it is not a dictionary check. Lucy's audit is the check by hand.
+- **Next:** the meanings as translation hints (M2-A9a), with and without verses.
 
 ## Decisions
 
