@@ -365,9 +365,30 @@ def _render_steps_and_tools_page(run_dir: Path, cfg: dict[str, Any]) -> None:
             continue
         matched_steps.append((idx, step))
 
-    st.caption(f"Showing {len(matched_steps)} of {len(step_rows)} steps.")
+    if not matched_steps:
+        st.caption(f"Showing 0 of {len(step_rows)} steps.")
+        return
 
-    for step_num, step in matched_steps:
+    page_size_options = list(dict.fromkeys([50, 100, 250, len(matched_steps)]))
+    page_size = st.selectbox(
+        "Steps per page",
+        options=page_size_options,
+        index=0 if len(matched_steps) > 50 else len(page_size_options) - 1,
+        format_func=lambda n: f"All ({len(matched_steps)})" if n == len(matched_steps) else str(n),
+    )
+    total_pages = max(1, (len(matched_steps) + page_size - 1) // page_size)
+    page_num = st.number_input("Page", min_value=1, max_value=total_pages, value=1, step=1)
+
+    start_idx = (page_num - 1) * page_size
+    end_idx = min(start_idx + page_size, len(matched_steps))
+    visible_steps = matched_steps[start_idx:end_idx]
+
+    st.caption(
+        f"Showing {start_idx + 1}–{end_idx} of {len(matched_steps)} matched steps "
+        f"({len(step_rows)} total)."
+    )
+
+    for step_num, step in visible_steps:
         parts = [f"Step {step_num}", f"decision: `{step.get('decision', '—')}`"]
         for key in ("lemma_id", "lemma", "seed", "mode", "group"):
             if step.get(key) is not None and step.get(key) != "":
