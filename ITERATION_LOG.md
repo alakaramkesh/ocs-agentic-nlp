@@ -123,6 +123,17 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Against Qwen few-shot (run 4):** lemma +9.3 (+7.7 to +11.1), all of it from the seed.
 - **Takeaway:** with the checks, the agent's lexicon no longer lowers lemma accuracy, but it adds nothing over the seed, and its parts of speech and features still pull Qwen down. Next options: give only the agent's lemmas as hints (parts of speech and features from the seed only), or improve the entries with Lucy's audit.
 
+### 15 · 2026-12-18 · Lucy's audit of the agent v1 lexicon (human evaluation)
+
+- **What:** Lucy checked 100 random entries of the v1 lexicon (run-2026-12-16-03, entries with forms the agent analysed itself; sample drawn by `agents/audit_sheet.py`, seed 42) and all 193 ending patterns, against the analyses of each form in UD train (her lookup sheet). File: `audit_lucy_v1_endings_1-193_completed.xlsx`.
+- **Entries (100):** grouping right 33, partly 21, wrong 46; lemma right 41, wrong 58; part of speech right 52, partly 17, wrong 31; features right 8, partly 26, wrong 66. Main error: wrong grouping (52), wrong lemma (17), wrong POS (8), wrong features (8), lemma and POS (5), mixed lemmas (5).
+- **Agrees with the automatic score:** lemma right for 41% of the audited entries; 41.4% of the dev words covered by the agent's own entries (entry 11).
+- **Two failure modes:** entries with one form have a right grouping (20 of 30) but a wrong lemma (24 of 30): the citation-form problem. Entries with 9 or more forms have a right lemma for the main word (27 of 43) but a mixed group (39 of 43 not fully right): forms of other words that share the first letters.
+- **The agent's confidence points the wrong way:** accepted entries have a right lemma in 22 of 69, entries kept as weak in 19 of 31. The ending test passes more easily for big groups, which are the mixed ones.
+- **Endings (193):** pattern right 48, partly 35, wrong 110; main error mixed lemmas and POS (76). Confidence does not separate them (right: 32 of 116 at 0.8 or more, 16 of 77 below 0.5).
+- **And v2:** of the 58 audited entries with a wrong lemma, v2 changed 7 and fixed 3 (дасти → дати, е → бꙑти, противѫ → противити); 44 were not flagged by its checks, because their lemma is a real word, only not this one.
+- **Takeaway:** the weak point is the grouping step (shared first letters, plus seed attraction), not the lemma proposals alone. That is why the lexicon does not help Qwen as hints (entries 12 and 14).
+
 ## Test-set baselines (lemma, UPOS, FEATS; used once)
 
 The fixed test sample (`evaluation/samples/test_500.txt`: 500 sentences, 4,675 words; 310 biblical, 190 non-biblical), scored once for the baselines. Same settings as entries 3 and 4 (prompt v1, thinking off).
@@ -130,10 +141,14 @@ The fixed test sample (`evaluation/samples/test_500.txt`: 500 sentences, 4,675 w
 | Run | Condition | Lemma (norm.) | Lemma (strict) | UPOS | FEATS all | Lemma biblical / non-biblical | s / sentence |
 |---|---|---|---|---|---|---|---|
 | run-2026-12-15-08 | Qwen3-8B zero-shot | 36.6 | 32.2 | 63.9 | 17.4 | 35.5 / 37.8 | 24.9 |
-| run-2026-12-16-01 | Qwen3-8B, 5 few-shot examples | **48.4** | **46.3** | **75.9** | **31.2** | 47.5 / 49.3 | 42.3 |
+| run-2026-12-16-01 | Qwen3-8B, 5 few-shot examples | 48.4 | 46.3 | 75.9 | 31.2 | 47.5 / 49.3 | 42.3 |
+| run-2026-12-16-04 | Gemini 4 Hydrogen zero-shot, 25 sentences per request | **87.9** | **84.1** | **93.5** | **76.9** | 85.8 / 90.2 | 6.4 |
+| run-2026-12-18-06 | Gemini 4 Hydrogen, 5 few-shot examples, **200 of the 500 sentences** (`--limit 200`, spread over the sample) | 94.7 | 92.9 | 97.2 | 88.6 | 94.6 / 94.7 | 4.6 |
 
 - The examples add +11.8 lemma points (paired bootstrap 95% CI +10.3 to +13.2), +14.1 strict (+12.5 to +15.5), +12.0 UPOS (+10.5 to +13.4) and +13.8 FEATS (+12.1 to +15.6). The test scores are within 2 points of the dev ones (35.6 and 46.4), so the dev sample is a fair guide.
 - No failed sentences in either run. The few-shot run was slower than on dev (42.3 s per sentence against 25.4); it ran overnight.
+- **Gemini zero-shot** (all 500): +51.3 lemma over Qwen zero-shot (95% CI +49.7 to +53.1), UPOS +29.6 (+28.0 to +31.2), FEATS +59.6 (+57.8 to +61.4); +39.6 lemma over Qwen few-shot (+38.1 to +41.1). Run over three days: 200 sentences on the free tier (16–17 Dec, stopped by the daily quota and "high demand" errors), the rest on the paid tier (18 Dec).
+- **Gemini few-shot**, only 200 sentences (budget): on those 200, +6.4 lemma over Gemini zero-shot (+4.9 to +8.0), +10.9 FEATS (+9.0 to +13.2), and +46.8 lemma over Qwen few-shot (+44.5 to +49.3). Qwen few-shot scores 47.8 on these 200 against 48.4 on all 500, so the part is representative.
 
 ## Translation (Old Church Slavonic → Russian)
 
@@ -168,6 +183,55 @@ All 653 test verses (424 Gospels, 229 Psalms), prompt tr-v2, thinking off. Copyi
 - **Memorization:** no verse is a near-verbatim copy of the Synodal text in either run.
 - **Note:** on the 20 dev verses the Psalms looked much harder than the Gospels; on the full test set the gap is small. 20 verses (7 Psalms) were enough to choose settings, not to estimate scores.
 
+### T7–T8 · 2026-12-18 · Gemini translation baselines on the test set (used once)
+
+Same 653 test verses and prompt tr-v2; Gemini 4 Hydrogen, 60 verses per request, paid tier.
+
+| # | Run | Condition | chrF | BLEU | Gospels chrF | Psalms chrF | Untranslated | s / verse |
+|---|---|---|---|---|---|---|---|---|
+| T7 | run-2026-12-18-02 | Gemini 4 Hydrogen zero-shot | 56.7 | 29.2 | 60.9 | 47.7 | 1.5% | 0.7 |
+| T8 | run-2026-12-18-03 | Gemini 4 Hydrogen, 5 example pairs (as T6) | **60.4** | **36.3** | 66.0 | 48.4 | 1.7% | 0.7 |
+
+- **Against Qwen:** zero-shot +31.4 chrF (95% CI +30.2 to +32.6), 5-shot +30.4 (+29.2 to +31.8). Words that are not modern Russian (the repair step's check, pymorphy3): 0.07 per verse for Gemini, 4.69 (zero-shot) and 2.07 (5-shot) for Qwen.
+- **Examples help Gemini too:** +3.7 chrF (+3.1 to +4.3), +7.2 BLEU (+6.1 to +8.3).
+- **Memorization:** near-verbatim copies of the Synodal text: 1.1% of the verses zero-shot, 3.8% with examples (Gospels 5.7%, Psalms 0.4%). Some Gospel verses are recalled almost word for word; worth one sentence in the report.
+
+### T9–T11 · 2026-12-18 · Qwen translation with the agent's meanings as hints (dev)
+
+All 720 dev verses (438 Gospels, 282 Psalms), Qwen3-8B, prompt tr-v2, 5 example pairs. With hints, each verse's prompt also lists the Russian meanings that a lexicon gives for its words (prompt tr-v2+meanings, `--lexicon`): about 3 words per verse, 671 of 720 verses get at least one. Copying the text scores 17.8 chrF.
+
+| # | Run | Condition | chrF | BLEU | Gospels chrF | Psalms chrF | Untranslated | s / verse |
+|---|---|---|---|---|---|---|---|---|
+| T9 | run-2026-12-18-01 | No hints (as T6, on dev) | **30.0** | **5.5** | 31.4 | 26.9 | 43.6% | 2.1 |
+| T10 | run-2026-12-18-04 | Meanings from the agent (M2, from verses) | 29.7 | 4.7 | 31.1 | 26.6 | 45.4% | 2.4 |
+| T11 | run-2026-12-18-05 | Meanings without verses (M1) | 28.7 | 4.4 | 30.0 | 26.0 | 48.6% | 2.5 |
+
+- **Result:** the hints do not help. T10 − T9: chrF −0.3 (95% CI −0.8 to +0.2), BLEU −0.8 (−1.4 to −0.3). T11 − T9: chrF −1.2 (−1.8 to −0.7). The agent's meanings are better than the model's own: T10 − T11 +0.9 chrF (+0.6 to +1.3).
+- **Qwen does use them:** when a hinted meaning is in the reference, it appears in 95.0% of the translations with hints against 80.6% without (all hints: 89.7% against 68.3%).
+- **Why no gain:** the hints cover about 3 words per verse, and Qwen still copies much of the rest; words that are not modern Russian: 2.07 per verse without hints, 1.86 with. Wrong entries also mislead: г҃ла (made a noun by the agent) → голова gives "по семь голов"; рѣшѧ → "отрекся".
+- **Next:** leave out meanings that no held-out verse supported (`--hint-min-agree 0.25`) and add a repair step that finds the words that are not Russian and has them translated (`--repair`): T12–T14.
+
+### T12–T14 · 2026-12-18 · Translation repair step (dev)
+
+Same 720 dev verses and settings as T9. **Repair** (`--repair`): the agent checks each translation, without the reference, for words that are not modern Russian (letters or marks modern Russian does not use, or words the pymorphy3 Russian dictionary does not know; a capitalised word inside the sentence is taken for a name), then asks Qwen to rewrite the translation, naming those words and giving their lexicon meanings when there are hints. A rewrite is kept only if fewer such words remain; 2 rounds at most. **Filter** (`--hint-min-agree 0.25`): meanings that fewer than a quarter of their held-out training verses agreed with are left out (2,393 → 2,183 word forms).
+
+| # | Run | Condition | chrF | BLEU | Untranslated | Not-Russian words per verse | s / verse |
+|---|---|---|---|---|---|---|---|
+| T12 | run-2026-12-18-07 | Filtered meanings + repair | 30.5 | 5.3 | 36.2% | 1.94 → 1.00 | 4.2 |
+| T13 | run-2026-12-18-08 | Repair, no meanings | **31.0** | **5.9** | **33.9%** | 2.07 → 1.06 | 4.2 |
+| T14 | run-2026-12-18-09 | Filtered meanings, no repair | 29.8 | 4.9 | 45.6% | 1.94 | 2.2 |
+
+- **Repair works:** T13 − T9 = +1.0 chrF (95% CI +0.8 to +1.2), +0.4 BLEU (+0.3 to +0.6); untranslated 43.6% → 33.9%; the words that are not Russian are halved. 462 of 720 first translations had such words, 284 were rewritten. With meanings, repair still adds +0.7 chrF (T12 − T14, +0.5 to +0.9).
+- **Meanings still do not help:** T12 − T13 = −0.5 chrF (−0.9 to 0.0), BLEU −0.6 (−1.2 to −0.1). The filter changes nothing: T14 − T10 = +0.1 chrF (−0.1 to +0.3).
+- **Takeaway:** in translation, the agent's gain comes from the reference-free check and repair loop, not from the lexicon. Qwen with repair (31.0) remains far below Gemini (56.7 zero-shot on test).
+- **Next:** meanings only on demand, in the repair step for the words Qwen copied (T15).
+
+### T15 · 2026-12-18 · Meanings only in the repair step (dev)
+
+- **Change from T13 (one):** the filtered meanings of the agent lexicon are given only in the repair step, for the words that were not translated, not in the first prompt (`--hints-in repair`, prompt tr-v2+repair+meanings-in-repair). Run run-2026-12-18-10.
+- **Result:** chrF 31.0, BLEU 5.9, untranslated 34.4%; 296 of 720 verses rewritten; words that are not Russian 2.07 → 1.06 per verse. T15 − T13: chrF 0.0 (95% CI −0.1 to +0.1), BLEU 0.0 (−0.1 to +0.1).
+- **Decision:** the lexicon's meanings do not help Qwen translate, in the prompt or on demand. The final translation setting is T13: 5 example pairs and the repair step, without meanings.
+
 ## Meanings (agent step 2, scored on the dev verses of the parallel corpus)
 
 Score: for each content word with a meaning, the share of its dev verses (690 verses whose sentences are all in UD dev) whose Russian translation uses the meaning (a word starting like one of its Russian words), averaged over words. A rough proxy: a free translation can miss a right meaning, and a short stem can match by chance. `agents/score_meanings.py`.
@@ -200,6 +264,7 @@ Score: for each content word with a meaning, the share of its dev verses (690 ve
 | 2026-12-15 | Seeded condition: Lucy's grammar sketch v1 (`data/seed/grammar_sketch_v1.txt`, 28 entries of frequent function words, plus 9 example analyses), made from the UD **train** file only. Used unchanged for the first seed run; v2 will add ꙗко as ADV next to SCONJ | Lucy |
 | 2026-12-15 | Gemini plan under the free quota (gemini-4-hydrogen: 5 requests per minute, 20 per day; failed "high demand" tries count too). The Flash models also allow 20 a day; Flash Lite (500 a day) is much weaker; Gemma 4 is an open model; DeepSeek's API has no free credit. So: keep Hydrogen, stop its dev runs (zero-shot at 160 sentences), check few-shot on 50 dev sentences, then the test baselines with 25 sentences (lemma) and 60 verses (translation) per request, about 64 requests. After 2 "high demand" tries the run stops and is resumed later | Weronika |
 | 2026-12-15 | Translation baselines: prompt tr-v2 (modern Russian, do not copy), thinking off, zero-shot and 5-shot on the 653 test verses. Thinking on: 154 s per verse, about 28 h for the test set, so not used (entries T1–T4) | Weronika |
+| 2026-12-18 | Gemini on the paid tier (prepaid credits, auto-reload off) to finish the test baselines: zero-shot completed (500 sentences), few-shot on a fixed 200-sentence part (`--limit 200`), translation zero-shot and 5-shot. No other Gemini runs are planned. The first €5 paid for 11 annotation and 23 translation requests and went €1.43 over: Gemini's thinking is billed but not counted in the token numbers the API returns (AI Studio: 1.47 M output tokens over 28 days, our logs 0.34 M) | Weronika |
 
 ## Adding an entry
 

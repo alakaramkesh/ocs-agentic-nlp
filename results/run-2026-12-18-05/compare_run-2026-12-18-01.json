@@ -1,0 +1,29 @@
+{
+  "first": "run-2026-12-18-05",
+  "second": "run-2026-12-18-01",
+  "only_in_first": 0,
+  "only_in_second": 0,
+  "verses": 720,
+  "chrF": {
+    "first": 28.74,
+    "second": 29.97,
+    "difference": -1.24,
+    "ci95": [
+      -1.76,
+      -0.73
+    ]
+  },
+  "BLEU": {
+    "first": 4.39,
+    "second": 5.49,
+    "difference": -1.1,
+    "ci95": [
+      -1.66,
+      -0.54
+    ]
+  },
+  "untranslated_share": {
+    "first": 0.4861,
+    "second": 0.4361
+  }
+}

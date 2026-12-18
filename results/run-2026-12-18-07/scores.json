@@ -1,0 +1,53 @@
+{
+  "overall": {
+    "verses": 720,
+    "chrF": 30.52,
+    "BLEU": 5.26,
+    "copy_chrF": 17.83,
+    "copy_BLEU": 0.1,
+    "untranslated": 261,
+    "untranslated_share": 0.3625,
+    "empty": 0,
+    "near_verbatim": 0,
+    "near_verbatim_share": 0.0
+  },
+  "gospels": {
+    "verses": 438,
+    "chrF": 32.11,
+    "BLEU": 5.83,
+    "copy_chrF": 19.16,
+    "copy_BLEU": 0.13,
+    "untranslated": 156,
+    "untranslated_share": 0.3562,
+    "empty": 0,
+    "near_verbatim": 0,
+    "near_verbatim_share": 0.0
+  },
+  "psalms": {
+    "verses": 282,
+    "chrF": 27.14,
+    "BLEU": 3.9,
+    "copy_chrF": 15.03,
+    "copy_BLEU": 0.1,
+    "untranslated": 105,
+    "untranslated_share": 0.3723,
+    "empty": 0,
+    "near_verbatim": 0,
+    "near_verbatim_share": 0.0
+  },
+  "signatures": {
+    "chrF": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0",
+    "BLEU": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+  },
+  "repair": {
+    "verses": 720,
+    "with_words_not_russian_first": 454,
+    "rewritten": 287,
+    "words_not_russian_per_verse_first": 1.94,
+    "words_not_russian_per_verse_left": 1.0
+  },
+  "run": {
+    "run_id": "run-2026-12-18-07",
+    "seconds_this_session": 2989.3
+  }
+}

@@ -104,6 +104,15 @@ class SeedAndLexicon(unittest.TestCase):
         block = rb.make_hints(["и", "рече", "градъ"], self.lexicon, self.seed, min_confidence=0.5)
         self.assertNotIn("градъ →", block)
 
+    def test_lemmas_only(self):
+        block = rb.make_hints(["и", "рече", "градъ"], self.lexicon, self.seed, fields="lemma")
+        self.assertIn("1. и → lemma и; usually CCONJ", block)          # Lucy's block stays whole
+        self.assertIn("2. рече → lemma рещи\n", block + "\n")
+        self.assertNotIn("VERB", block.split(rb.HINTS_HEADER)[1])
+        alone = rb.make_hints(["рече", "домъ"], self.lexicon, fields="lemma")
+        self.assertEqual(alone, rb.HINTS_HEADER + "\n1. рече → lemma рещи")
+        self.assertIn(alone, rb.build_prompt(["рече"], hints=alone))
+
     def test_each_source_alone_is_as_before(self):
         self.assertEqual(rb.make_hints(["рече", "домъ"], self.lexicon), [(1, "рече", self.lexicon["рече"])])
         self.assertIsNone(rb.make_hints(["домъ"], self.lexicon))

@@ -57,6 +57,14 @@ def paired(a_rows, b_rows, resamples=1000, seed=12345):
     out["untranslated_share"] = {
         "first": round(sum(rt.untranslated(chrf, r) for r in a_rows) / len(a_rows), 4),
         "second": round(sum(rt.untranslated(chrf, r) for r in b_rows) / len(b_rows), 4)}
+    try:   # words that are not modern Russian, as the repair step counts them (needs pymorphy3)
+        known = rt.russian_dictionary()[0].word_is_known
+    except SystemExit:
+        known = None
+    if known is not None:
+        out["not_russian_per_verse"] = {
+            "first": round(sum(len(rt.copied_words(r["hyp"], known)) for r in a_rows) / len(a_rows), 2),
+            "second": round(sum(len(rt.copied_words(r["hyp"], known)) for r in b_rows) / len(b_rows), 2)}
     return out
 
 
@@ -81,6 +89,9 @@ def main(argv=None):
               f"(95% CI {s['ci95'][0]:+.1f} to {s['ci95'][1]:+.1f})")
     u = result["untranslated_share"]
     print(f"  untranslated {100 * u['first']:.1f}% vs {100 * u['second']:.1f}%")
+    if "not_russian_per_verse" in result:
+        n = result["not_russian_per_verse"]
+        print(f"  words that are not modern Russian, per verse: {n['first']} vs {n['second']}")
     if result["only_in_first"] or result["only_in_second"]:
         print(f"  (left out: {result['only_in_first']} verses only in the first run, {result['only_in_second']} only in the second)")
     out = rb.RESULTS_DIR / args.first / f"compare_{args.second}.json"

@@ -140,6 +140,63 @@ class MeaningHints(unittest.TestCase):
             self.assertEqual(rt.main(["--lexicon", str(Path(tmp) / "missing.jsonl")]), 2)
 
 
+KNOWN = {"и", "сказал", "им", "иисус", "кто", "ходит", "ночью", "нет", "света", "в", "о", "нём", "с", "ним", "по",
+         "сказать", "говорить", "ли", "если"}
+
+
+class Repair(unittest.TestCase):
+    known = staticmethod(lambda w: w in KNOWN)
+
+    def test_words_that_are_not_russian(self):
+        self.assertEqual(rt.copied_words("И сказал им Иисус", self.known), [])
+        self.assertEqual(rt.copied_words("Аще ли кто ходит ноштию, потъкнет сѧ о немь.", self.known),
+                         ["Аще", "ноштию", "потъкнет", "сѧ", "немь"])
+        self.assertEqual(rt.copied_words("и г҃ь сказал, и рече", self.known), ["г҃ь", "рече"])
+        self.assertEqual(rt.copied_words("и сказал Лазарю 3-й раз", self.known), ["раз"])   # a capitalised word inside: a name
+        self.assertTrue(rt.not_russian("сꙑнъ", self.known))
+
+    def fake(self, replies):
+        return fake_client([json.dumps({"translation": x}, ensure_ascii=False) for x in replies])
+
+    def test_a_rewrite_is_kept_only_if_fewer_words_are_left(self):
+        client, calls = self.fake(["И рече им", "И сказал им"])
+        hints = [{"form": "рече", "lemma": "рещи", "upos": "VERB", "meaning_ru": "сказать"}]
+        final, first, left, records = rt.repair(client, "и рече имъ", "И рече имъ", hints, self.known, 0.0, {}, True)
+        self.assertEqual((final, first, left), ("И сказал им", ["рече", "имъ"], []))
+        self.assertEqual([r["kept"] for r in records], [True, True])
+        self.assertIn("«рече», «имъ»", calls[0]["messages"][-1]["content"])
+        self.assertIn("- рече (рещи, verb): сказать", calls[0]["messages"][-1]["content"])
+        self.assertNotIn("рещи", calls[1]["messages"][-1]["content"].split("Meanings")[0])
+
+    def test_a_rewrite_that_does_not_help_is_dropped(self):
+        client, calls = self.fake(["И рече имъ сѧ"])
+        final, first, left, records = rt.repair(client, "и рече имъ", "И рече имъ", None, self.known, 0.0, {}, True)
+        self.assertEqual((final, len(calls), records[0]["kept"]), ("И рече имъ", 1, False))
+
+    def test_nothing_to_repair(self):
+        client, calls = self.fake([])
+        final, first, left, records = rt.repair(client, "и рече", "И сказал", None, self.known, 0.0, {}, True)
+        self.assertEqual((final, records, calls), ("И сказал", [], []))
+
+    def test_weak_meanings_are_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [{"lemma_id": "L1", "lemma": "рещи", "upos": "VERB", "meaning_ru": "сказать", "form_analyses": [{"form": "рече", "key": "рече"}]},
+                       {"lemma_id": "L2", "lemma": "г҃ла", "upos": "NOUN", "meaning_ru": "голова", "form_analyses": [{"form": "г҃ла", "key": "гла"}]},
+                       {"lemma_id": "L3", "lemma": "ꙗкоже", "upos": "ADV", "meaning_ru": "как", "form_analyses": [{"form": "ꙗкоже", "key": "ꙗкоже"}]}]
+            path = Path(tmp) / "lexicon.jsonl"
+            path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
+            (Path(tmp) / "meanings.jsonl").write_text("".join(json.dumps(m) + "\n" for m in [
+                {"lemma_id": "L1", "check_agree": 7, "check_verses": 8}, {"lemma_id": "L2", "check_agree": 0, "check_verses": 8},
+                {"lemma_id": "L3", "check_agree": 0, "check_verses": 0}]), encoding="utf-8")
+            self.assertEqual(sorted(rt.load_meanings(path)), ["гла", "рече", "ꙗкоже"])
+            self.assertEqual(sorted(rt.load_meanings(path, 0.25)), ["рече", "ꙗкоже"])
+
+    def test_options_that_need_one_verse_per_request_or_a_lexicon(self):
+        self.assertEqual(rt.main(["--backend", "gemini", "--repair"]), 2)
+        self.assertEqual(rt.main(["--hint-min-agree", "0.25"]), 2)
+        self.assertEqual(rt.main(["--hints-in", "repair", "--repair"]), 2)
+
+
 class Comparison(unittest.TestCase):
     def setUp(self):
         try:
