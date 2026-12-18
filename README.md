@@ -51,5 +51,7 @@ uv run --with streamlit streamlit run interface/app.py
   - Built the Streamlit results explorer and packaged the project with Docker, verifying execution on WSL/Ubuntu.
 - **Weronika [@wbiegowska](https://github.com/wbiegowska) — <!-- Member role -->:**
   - <!-- TODO: Add 1–2 bullets summarizing completed tasks -->
-- **Liudmila (@liudmila-handle) — <!-- Member role -->:**
-  - <!-- TODO: Add 1–2 bullets summarizing completed tasks -->
+- **Liudmila (@luchia0602) — OCS Linguistic & Data Lead:**
+  - Researched and assessed Old Church Slavonic linguistic resources, prepared the seed grammar sketch covering major inflectional patterns and frequent function words, and developed the orthographic normalization specification, documenting variant characters, diacritics, and differences between data sources.
+  - Selected, prepared and examined the OCS datasets, contributing to parallel-data cleaning and alignment, source tracking, and the distinction between biblical and non-biblical material for evaluation.
+  - Conducted a systematic audit of the agent-generated lexicon and all 193 inflectional-ending patterns against the UD OCS PROIEL treebank, checking lemmas, parts of speech, attested forms, and morphological analyses, and documenting errors, inconsistencies, and ambiguous cases.
