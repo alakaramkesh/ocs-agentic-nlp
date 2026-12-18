@@ -49,8 +49,10 @@ uv run --with streamlit streamlit run interface/app.py
   - Set up the project structure, dependencies, and data pipeline, including normalization, tokenization, and UD loading.
   - Implemented the artefact storage system, agent tools, MCP server, and structured logging for tracking agent runs and outputs.
   - Built the Streamlit results explorer and packaged the project with Docker, verifying execution on WSL/Ubuntu.
-- **Weronika [@wbiegowska](https://github.com/wbiegowska) — <!-- Member role -->:**
-  - <!-- TODO: Add 1–2 bullets summarizing completed tasks -->
+- **Weronika [@wbiegowska](https://github.com/wbiegowska) —  Agents, Experiments & Evaluation Lead:**
+  - Built the evaluation harness (fixed dev and test samples; lemma, UPOS and feature scoring with bootstrap confidence intervals; chrF/BLEU translation scoring) and ran the baselines: Qwen3-8B zero- and few-shot and Gemini 4 Hydrogen on the test set, for annotation and translation into Russian.
+  - Designed and ran the agent: lexicon induction (v0; v1 seeded with the grammar sketch; v2 with a lemma check and repair), meaning induction from the parallel corpus, and a translation repair step, all calling the tools through the MCP server.
+  - Kept the iteration log of every experiment and decision, analysed the errors, and wrote Deliverable 1 (baseline evaluation).
 - **Liudmila (@luchia0602) — OCS Linguistic & Data Lead:**
   - Researched and assessed Old Church Slavonic linguistic resources, prepared the seed grammar sketch covering major inflectional patterns and frequent function words, and developed the orthographic normalization specification, documenting variant characters, diacritics, and differences between data sources.
   - Selected, prepared and examined the OCS datasets, contributing to parallel-data cleaning and alignment, source tracking, and the distinction between biblical and non-biblical material for evaluation.
