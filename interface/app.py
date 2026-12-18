@@ -163,6 +163,36 @@ def _query_sqlite_table(db_path: Path, table_name: str) -> list[dict[str, Any]]:
         return []
 
 
+def _render_interpretation_guide(view_key: str) -> None:
+    guides = {
+        "sentence_analysis": (
+            "- **`word_#`, `lemma`, `upos`, `feats`:** Token-level order, predicted lemma, Universal POS tag, and morphological features for the selected sentence.\n"
+            "- **UD / gold join:** Toggle *Join UD forms & gold* when available to compare predictions against reference annotations.\n"
+            "- **Missing columns:** Runs only expose fields present in their `predictions.jsonl` / `lexicon_predictions.jsonl` artifacts."
+        ),
+        "lexicon_endings_meanings": (
+            "- **Artifact scope:** `lexicon.jsonl`, `endings.jsonl`, and `meanings.jsonl` reflect the specific run's task (e.g., `meaning-v1` may only populate content lemmas without verse examples).\n"
+            "- **Evidence & scores:** Use summary metrics for quick comparison, then open the collapsible JSON blocks for full evidence and provenance.\n"
+            "- **Absence is not always an error:** Check *Not in this run* before treating a missing table as a failure."
+        ),
+        "steps_and_tools": (
+            "- **Each `Step`:** Represents an agent decision/trace entry from `steps.jsonl`, including metadata (`lemma_id`, `lemma`, `mode`) and `attempts`.\n"
+            "- **Labels like `no answer` or `meaning (no verses)`:** Reflect recorded outcomes/fallbacks in that run—inspect the expanded JSON to verify whether a tool returned empty output or was skipped.\n"
+            "- **Pagination:** Use *Steps per page* and *Page* to keep large runs responsive; counts in the caption show matched vs. total steps."
+        ),
+        "translations": (
+            "- **Columns (`id`, `verse_id`, `source_manuscript`, `group`, `cu`, `ref`, `hyp`):** Identify the verse/witness, condition grouping, Church Slavonic source (`cu`), and reference/model outputs when present.\n"
+            "- **Config hints:** Confirm `prompt_version` and `lexicon` settings before comparing two runs side by side.\n"
+            "- **Partial schemas:** Translation-only runs may omit morphological or agent-step files."
+        ),
+    }
+    body = guides.get(view_key)
+    if not body:
+        return
+    with st.expander("How to interpret this view", expanded=False):
+        st.markdown(body)
+
+
 # Render word-by-word sentence analysis from predictions.jsonl or lexicon_predictions.jsonl.
 def _render_sentence_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     pred_file = run_dir / "predictions.jsonl"
@@ -172,6 +202,7 @@ def _render_sentence_page(run_dir: Path, cfg: dict[str, Any]) -> None:
         source_name = "lexicon_predictions.jsonl"
 
     st.subheader(f"Word-by-Word Sentence Analysis (`{source_name}`)")
+    _render_interpretation_guide("sentence_analysis")
     rows = _load_jsonl(pred_file)
     if not rows:
         st.info(f"No `predictions.jsonl` or `lexicon_predictions.jsonl` records found in `{run_dir}`.")
@@ -254,6 +285,7 @@ def _render_sentence_page(run_dir: Path, cfg: dict[str, Any]) -> None:
 # Render lexicon, endings, and optional meanings.jsonl with search and evidence inspection.
 def _render_lexicon_and_endings_page(run_dir: Path) -> None:
     st.subheader("Lexicon, Endings & Meanings")
+    _render_interpretation_guide("lexicon_endings_meanings")
     lex_rows = _load_jsonl(run_dir / "lexicon.jsonl")
     if not lex_rows and DEFAULT_DB_PATH.exists():
         lex_rows = _query_sqlite_table(DEFAULT_DB_PATH, "lexicon")
@@ -340,6 +372,7 @@ def _render_lexicon_and_endings_page(run_dir: Path) -> None:
 # Render agent steps (schema varies by task/agent_version; decision is always shown).
 def _render_steps_and_tools_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     st.subheader("Agent Steps & Tool Calls (`steps.jsonl`)")
+    _render_interpretation_guide("steps_and_tools")
     step_rows = _load_jsonl(run_dir / "steps.jsonl")
     if not step_rows:
         st.info(f"No `steps.jsonl` records found in `{run_dir}`.")
@@ -400,6 +433,7 @@ def _render_steps_and_tools_page(run_dir: Path, cfg: dict[str, Any]) -> None:
 # Render sentence translations side by side (id, verse_id, source_manuscript, group, cu, ref, hyp).
 def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     st.subheader("Translations (`translations.jsonl`)")
+    _render_interpretation_guide("translations")
     trans_rows = _load_jsonl(run_dir / "translations.jsonl")
     if not trans_rows:
         st.info(f"No `translations.jsonl` records found in `{run_dir}`.")
@@ -457,6 +491,7 @@ def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
         with c3:
             st.markdown("**`hyp` (Hypothesis)**")
             st.write(chosen.get("hyp", "") or "*empty*")
+
 
 # Render optional reports and comparison JSON files if present in the run directory.
 def _render_extra_reports(run_dir: Path) -> None:
