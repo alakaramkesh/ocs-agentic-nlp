@@ -125,6 +125,17 @@ python -m evaluation.run_translation --backend gemini --split test --confirm-tes
 
 Each run writes `results/<run ID>/`: `config.json` (settings, corpus checksum, verse IDs), `translations.jsonl` (source, reference, translation), `raw.jsonl` (prompts and raw answers), `requests.jsonl` (Gemini batches), `scores.json` and `report.txt` (with the sacreBLEU signatures).
 
+### Translation with the agent's meanings (task M2-A9a)
+
+`--lexicon` adds, for each verse, the Russian meanings that an agent lexicon gives for its words (from `agents/induce_meanings.py`), one verse per request (prompt `tr-v2+meanings`). The model is told the lexicon was built automatically and can be wrong. Compare two runs on the same verses with `compare_translation.py`: chrF and BLEU of each, the difference with a paired bootstrap 95% interval (1,000 resamples of verses), and the untranslated share.
+
+```
+python -m evaluation.run_translation --split dev --shots 5                                                        # no hints
+python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run-2026-12-17-03/lexicon.jsonl     # meanings from verses
+python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run-2026-12-17-04/lexicon.jsonl     # meanings without verses
+python -m evaluation.compare_translation <run with hints> <run without>
+```
+
 ## Prediction format
 
 JSON Lines, one sentence per line, with the words in the same order as in UD:

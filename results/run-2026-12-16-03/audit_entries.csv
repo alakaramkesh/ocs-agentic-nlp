@@ -1,0 +1,1158 @@
+#,Lemma ID,Lemma,POS,Forms the agent put here (features),Forms from Lucy's sketch,Agent's decision,Confidence,Agent's note,Example sentences (train),Grouping OK?,Lemma OK?,POS OK?,Features OK?,Main error,Correct lemma / POS,Comment
+1,L00006,не,ADV,н҄еи҆  Polarity=Neg,не,accepted,1.0,"The form 'н҄еи҆' is a variant of 'не' with the ending 'еи', which is consistent with the ADV tag and the polarity feature.",н҄еи҆: Гн҃ѣ естъ зем҃ъѣ и сплъненье ѩ Въселена …,,,,,,,
+2,L00018,вꙑ,PRON,нꙑ  Case=Nom|Number=Plur|Person=2|PronType=Prs,"вꙑ, вамъ, васъ",accepted,1.0,"The form 'нꙑ' is likely a variant of 'вꙑ', a second-person plural pronoun, based on its morphological similarity and the context in which it appears.",,,,,,,,
+3,L00019,себе,PRON,себе  Case=Acc|Number=Sing|Person=3|PronType=Prs|Reflex=Yes,"сꙙ, сѩ, сⱕ, себѣ",accepted,1.0,"The form 'себе' is a reflexive pronoun in the accusative case, singular, third person. It matches the lemma 'себе' from the grammar sketch.",,,,,,,,
+4,L00021,иже,PRON,"ѥ҅го  Case=Gen|Gender=Masc|Number=Sing|PronType=Rel
+егоже  Case=Nom|Gender=Neut|Number=Sing|PronType=Rel
+егода  Case=Nom|Gender=Neut|Number=Sing|PronType=Rel
+е҅гоуптъ  Case=Nom|Gender=Neut|Number=Sing|PronType=Rel
+егоупта  Case=Nom|Gender=Neut|Number=Sing|PronType=Rel
+е҅гоуптѣ  Case=Nom|Gender=Neut|Number=Sing|PronType=Rel
+егоупьта  Case=Nom|Gender=Neut|Number=Sing|PronType=Rel","и҅же, ѥ҅же, ѥ҅гоже, еже",accepted; kept as weak,1.0,"The forms are all relative pronouns referring to the third person, with variations in case and endings, matching the lemma 'иже' in the grammar sketch. / All forms are variations of the relative pronoun 'иже', with different endings indicating different grammatical cases or forms.",,,,,,,,
+5,L00025,мои,DET,"бж҃е  Case=Nom|Gender=Masc|Number=Sing|Person=1|Poss=Yes
+д҃шѫ  Case=Acc|Gender=Fem|Number=Sing|Person=1|Poss=Yes
+моіхъ  Case=Gen|Gender=Masc|Number=Plur
+мои҅мъ  Case=Gen|Gender=Masc|Number=Sing
+моїма  Case=Gen|Gender=Fem|Number=Sing
+моїмь  Case=Gen|Gender=Neut|Number=Sing
+моіми  Case=Dat|Gender=Masc|Number=Plur
+мои҅мꙿ  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+моих’  Case=Gen|Gender=Masc|Number=Plur|Variant=Short
+моеѩ  Case=Nom|Gender=Fem|Number=Sing
+моеі  Case=Nom|Gender=Masc|Number=Sing
+моемоу  Case=Dat|Gender=Masc|Number=Sing
+моемь  Case=Gen|Gender=Masc|Number=Sing
+моею  Case=Ins|Gender=Fem|Number=Sing
+моемъ  Case=Loc|Gender=Masc|Number=Sing
+моеѭ  Case=Voc|Gender=Fem|Number=Sing
+моему  Case=Dat|Gender=Fem|Number=Sing
+моемьемь  Case=Gen|Gender=Fem|Number=Plur
+дш҃а  Case=Acc|Gender=Fem|Number=Sing|Person=1|Poss=Yes","моѣ, моі, моѭ, мое, моего",accepted; accepted; accepted; accepted; accepted,1.0,"The form 'бж҃е' is likely a variant of 'мои' (my), a possessive determiner, with the same features and endings. / The forms 'д҃шѫ' and 'моѭ' are likely accusative singular forms of the possessive determiner 'мои', with the endings 'ѫ' and 'ѭ' indicating the same case and gender. / All forms are vari",бж҃е: Подазь намъ просімъ тѧ вьсемогъиꙇ б҃же блаженъиѧ …,,,,,,,
+6,L00026,твои,DET,"твои  Case=Nom|Gender=Masc|Number=Sing|Person=2|Poss=Yes
+твоїхъ  Case=Gen|Gender=Masc|Number=Plur|Person=2|Poss=Yes
+твоѩ  Case=Gen|Gender=Fem|Number=Sing|Person=2|Poss=Yes
+твоімъ  Case=Dat|Gender=Masc|Number=Sing|Person=2|Poss=Yes
+твоемоу  Case=Loc|Gender=Masc|Number=Sing|Person=2|Poss=Yes
+твоеѩ  Case=Gen|Gender=Fem|Number=Plur|Person=2|Poss=Yes
+твоеѭ  Case=Gen|Gender=Neut|Number=Sing|Person=2|Poss=Yes
+твоеі  Case=Gen|Gender=Neut|Number=Plur|Person=2|Poss=Yes
+твоемь  Case=Dat|Gender=Masc|Number=Plur|Person=2|Poss=Yes
+твоемъ  Case=Dat|Gender=Masc|Number=Sing|Person=2|Poss=Yes
+твоею  Case=Dat|Gender=Fem|Number=Sing|Person=2|Poss=Yes
+твоѥ҅го  Case=Gen|Gender=Masc|Number=Plur|Person=2|Poss=Yes
+твоѥ  Case=Gen|Gender=Masc|Number=Sing|Person=2|Poss=Yes
+твоѧ  Case=Gen|Gender=Fem|Number=Sing|Person=2|Poss=Yes
+твоꙗ  Case=Gen|Gender=Neut|Number=Sing|Person=2|Poss=Yes
+твоѥ҅ѧ  Case=Gen|Gender=Fem|Number=Plur|Person=2|Poss=Yes","твоѣ, твое, твоѭ, твоего",accepted,1.0,"All forms are possessive pronouns of the second person, with varying cases and genders, indicating they are forms of 'твои'.",твои: молитвамі свѧтъихъ твоꙇхъ ꙇ тъи самъ бѫді …,,,,,,,
+7,L00033,г҃і,PRON,г҃і  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs|Reflex=Yes,,accepted,1.0,"The form 'г҃і' is a reflexive pronoun, likely 'себе' in different spelling, and matches the reflexive pronoun pattern in the treebank.",г҃і: Сьі пріносъ прінесенъі тебѣ г҃і просімъ тѧ пріꙇмі ꙇже есі благословестілъ …,,,,,,,
+8,L00034,а,ADV,а҅  Polarity=Neg,,accepted,1.0,"The form 'а҅' is the only form listed, and it matches the lemma 'а' (ADV) with the feature Polarity=Neg, as seen in the treebank's conventions.",а҅: а молітвѫ нашѫ приꙇмі: г҃мь,,,,,,,
+9,L00036,исоусъ,PROPN,"и҃с  Case=Nom|Gender=Masc|Number=Sing
+и҃съ  Case=Nom|Gender=Masc|Number=Sing
+и҃са  Case=Nom|Gender=Masc|Number=Sing",,accepted; accepted; accepted,1.0,"The form 'и҃с' is likely a variant of the noun 'исоусъ' (a name), as seen in the example sentence where 'и҃съ' is annotated as a PROPN with the same features. / The form 'и҃съ' is the only form listed and matches the lemma 'исоусъ' in the nominative singular, indicating it is a proper noun. / The fo","и҃с: Їс потока на пѫти пиетъ
+и҃съ: и҅ къ тѣмъ пригваждаѥ҅ши сꙙ о҅ставивъ живаа҅го …
+и҃са: съвръши бо сꙙ гл꙯ъ га꙯ ҅ис꙯а",,,,,,,
+10,L00039,како,ADV,"како  _
+каково  Case=Nom|Gender=Masc|Number=Sing
+кака  Case=Nom|Gender=Fem|Number=Sing
+какѫ  Case=Nom|Gender=Neut|Number=Sing
+какова  Case=Nom|Gender=Fem|Number=Sing
+какого  Case=Gen|Gender=Masc|Number=Sing
+какъ  Case=Nom|Gender=Masc|Number=Sing",,accepted,0.95,"All forms are relative pronouns (PronType=Rel) with different case, gender, and number endings, indicating variations in the relative pronoun 'како'.","како: како речеть дш҃і моеі
+каково: оучителю виждъ каково камение и каково зъдание
+кака: а͑ мѫченича кака",,,,,,,
+11,L00040,си,PRON,си  Case=Nom|Number=Sing|Person=3|PronType=Prs|Reflex=Yes,,accepted,1.0,"The form 'си' is a reflexive pronoun, matching the reflexive pronoun 'себе' in the treebank, which is annotated as 'себе' with features Case=Acc|Number=Sing|Person=3|PronType=Prs|Reflex=Yes. The form 'си' likely corresponds to the nominative singular form of the same reflexive pronoun.",си: Да ѣкъиже сѫтъ твоѧ сі слѹжьбъи въжлюбленъиѧ …,,,,,,,
+12,L00041,ꙗкоже,ADV,ꙗ҅коже  PronType=Rel,,accepted after revision,0.85,"The form 'ꙗ҅ковл҄и' likely belongs to a different word, as no other form in the corpus shares its ending. Only 'ꙗ҅коже' is confirmed as a relative pronoun with the ending 'ъ'.",ꙗ҅коже: по и͑стинѣ ꙗ͑коже рече бж͆иѥ писаниѥ,,,,,,,
+13,L00042,г҃ла,NOUN,г҃ла  Case=Nom|Gender=Fem|Number=Sing,,accepted,1.0,"The form 'г҃ла' is the nominative singular of a feminine noun, and no other forms are provided, so it is the only form of this lemma.",г҃ла: Соуетъна гла къжьдо къ іскрьнюмоу своемоу:,,,,,,,
+14,L00047,прѣдъ,ADP,"прѣдъ  Case=Nom|Gender=Masc|Number=Sing
+прѣжде  Case=Adv|Gender=Masc|Number=Sing
+прѣдастъ  Case=Adv|Gender=Masc|Number=Sing
+прѣстолъ  Case=Nom|Gender=Masc|Number=Sing
+прѣди  Case=Dat|Gender=Masc|Number=Sing
+прѣдь  Case=Gen|Gender=Masc|Number=Sing
+прѣда  Case=Acc|Gender=Masc|Number=Sing
+прѣль͗сти  Case=Adv|Gender=Masc|Number=Sing
+прѣданъ  Case=Adv|Gender=Masc|Number=Sing
+прѣити  Case=Adv|Gender=Masc|Number=Sing
+прѣдѣлъ  Case=Adv|Gender=Masc|Number=Sing
+прѣдадѧтъ  Case=Adv|Gender=Masc|Number=Sing
+прѣдамъ  Case=Adv|Gender=Masc|Number=Sing
+прѣдати  Case=Adv|Gender=Masc|Number=Sing
+прѣдашꙙ  Case=Adv|Gender=Masc|Number=Sing
+прѣїде  Case=Adv|Gender=Masc|Number=Sing
+прѣидетъ  Case=Adv|Gender=Masc|Number=Sing
+прѣль҆сть҆  Case=Adv|Gender=Masc|Number=Sing
+прѣходитъ  Case=Adv|Gender=Masc|Number=Sing
+прѣбѫдетъ  Case=Adv|Gender=Masc|Number=Sing",,accepted,0.95,"All forms are variations of the preposition 'прѣдъ', with different cases and forms of the preposition.","прѣдъ: къиже даръи ꙇмамъ прѣдъ тобоѭ сѫтъ
+прѣжде: ДА҃ВЪ ПРѢЖДЕ ПОМАЗАНЬѢ
+прѣдастъ: Ї не прѣдастъ его вь рѫцѣ врагомъ его",,,,,,,
+15,L00055,тъгда,ADV,"тъгда  _
+тъгдажде  _",,accepted,0.95,"Both forms are likely adverbial forms of the same word, with 'тъгдажде' being a variant with the suffix '-дажде' common in Old Church Slavonic adverbs.","тъгда: Тъгда възгл҃етъ къ німъ гнѣвомъ своімъ и …
+тъгдажде: ꙇ тъгдажде придѫ оученици его ꙇ чоуждаахѫ сѧ …",,,,,,,
+16,L00056,слово,NOUN,"слово  Case=Nom|Gender=Masc|Number=Sing
+словеса  Case=Nom|Gender=Masc|Number=Plur
+словомъ  Case=Dat|Gender=Masc|Number=Sing
+словесе  Case=Loc|Gender=Masc|Number=Sing
+словеси  Case=Voc|Gender=Masc|Number=Plur
+словесъ  Case=Gen|Gender=Masc|Number=Sing
+словесꙑ  Case=Gen|Gender=Fem|Number=Plur
+слоугꙑ  Case=Gen|Gender=Fem|Number=Plur
+слоугамъ  Case=Dat|Gender=Fem|Number=Plur
+слоуга  Case=Nom|Gender=Fem|Number=Sing
+словесемъ  Case=Loc|Gender=Masc|Number=Plur
+слоухъ  Case=Nom|Gender=Masc|Number=Sing
+словесехъ  Case=Dat|Gender=Masc|Number=Plur
+слова  Case=Gen|Gender=Masc|Number=Plur
+словомь҆  Case=Dat|Gender=Masc|Number=Sing
+словесемь҆  Case=Loc|Gender=Masc|Number=Plur
+слоужь҆бѫ  Case=Gen|Gender=Fem|Number=Sing
+слоужъбѫ  Case=Gen|Gender=Fem|Number=Sing
+словоу  Case=Dat|Gender=Fem|Number=Sing
+слоужити  Case=Nom|Gender=Masc|Number=Sing
+слоужитъ  Case=Nom|Gender=Masc|Number=Sing
+слоуха  Case=Gen|Gender=Fem|Number=Sing
+слоужьбѣ  Case=Gen|Gender=Fem|Number=Sing",,kept as weak,0.47,"The forms are all variations of the noun 'слово' with different cases and numbers, indicating a single lemma.","слово: Ѣко право слово гн҃е И въсѣ дѣла его въ …
+словеса: Словеса гн҃ѣ словеса прѣчіста
+словомъ: … о̑услышавъ стенания и͑ молитвы дръжимыи͑хъ а͑домъ свои͑мъ словомъ ѥ͑же ѥ͑стъ ѥ͑го ѥдночⱕдыи сн͆ъ по …",,,,,,,
+17,L00057,тѧ,PRON,тѧ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs,,accepted,1.0,"The form 'тѧ' is a pronoun, likely a nominative singular masculine pronoun, matching the pattern of other pronouns like 'азъ' and 'тꙑ' in the grammar sketch.",тѧ: Подазь намъ просімъ тѧ вьсемогъиꙇ б҃же блаженъиѧ раді мѫченіцѧ твоеѧ …,,,,,,,
+18,L00059,к,ADP,к  _,,accepted,1.0,"The form 'к' is the only form listed and matches the ADP 'къ' in the grammar sketch, which is a preposition. The form is likely the short variant.",к: к҃,,,,,,,
+19,L00060,ѩ,PRON,ѩ  Case=Nom|Gender=Neut|Number=Sing|PronType=Prs|Reflex=Yes,,accepted,1.0,"The form 'ѩ' is the reflexive pronoun 'себе' in the nominative singular, and it is the only form listed that matches this lemma and part of speech.",ѩ: … къ німъ гнѣвомъ своімъ и ѣростьѭ своеѭ съмѩтетъ ѩ,,,,,,,
+20,L00065,сътвори,VERB,"сътвори  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=2|Number=Sing|Aspect=Imp|Voice=Act
+сътворити  VerbForm=Inf|Aspect=Imp|Tense=Pres|Mood=Ind|Voice=Act
+сътворитъ  VerbForm=Part|Aspect=Imp|Tense=Past|Mood=Ind|Voice=Act
+сътворишꙙ  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=2|Number=Sing|Aspect=Imp|Voice=Act
+сътворимъ  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=1|Number=Sing|Aspect=Imp|Voice=Act
+сътворивъ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворилъ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворите  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=2|Number=Plur|Aspect=Imp|Voice=Act
+сътвориши  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=2|Number=Sing|Aspect=Imp|Voice=Act
+сътворѭ  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=3|Number=Sing|Aspect=Imp|Voice=Act
+сътворихъ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътвористе  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=2|Number=Plur|Aspect=Imp|Voice=Act
+сътворѫ  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=3|Number=Sing|Aspect=Imp|Voice=Act
+сътворѧтъ  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=3|Number=Plur|Aspect=Imp|Voice=Act
+сътворь  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворивъше  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворихомъ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворено  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворивꙑи҅  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворимꙿ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътвориста  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворишⱕ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворь͗ша  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворьше  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act
+сътворивѣ  VerbForm=Part|Aspect=Perf|Tense=Past|Mood=Ind|Voice=Act",,accepted,0.95,"All forms are variations of the verb 'сътвори' with different conjugations and participles, indicating different tenses, persons, and aspects.","сътвори: сътворі нъи радостьнъи въ вѣчьнѣмь живот[ѣ
+сътворити: вѣчьнъі б҃же Молімъ сѧ и҃сѹ х҃ѹ съинѹ …
+сътворитъ: Їже не оулъстітъ ѩзъікомъ своімъ Ні сътворітъ …",,,,,,,
+21,L00066,аки,PRON,а҅кꙑ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs,,accepted,0.95,"The form 'а҅кꙑ' is likely a variant of the pronoun 'аки' (or 'акъ'), which is a third-person singular pronoun in Old Church Slavonic. The endings suggest variations in case and possibly number, but the core lemma is 'аки'.",а҅кꙑ: Ст͆ыи͑ же павьлъ на мʼнозѣ мѫчимъ и͑ …,,,,,,,
+22,L00068,ѡ,PRON,ѡ̑  Case=Nom|Gender=Neut|Number=Sing|PronType=Prs|Reflex=Yes,,accepted,1.0,"The form 'ѡ̑' is a reflexive pronoun, likely 'себе' or a variant of 'себе', with the same lemma and features.",ѡ̑: Ѡ мьнѣ глоумлѣхо сѩ сѣдѩштеі въ вратѣхъ,,,,,,,
+23,L00069,вѣкъ,NOUN,"вѣкъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+вѣкꙑ  Case=Nom|Gender=Masc|Number=Plur|Variant=Long
+вѣка  Case=Gen|Gender=Masc|Number=Plur|Variant=Long
+вѣкомъ  Case=Dat|Gender=Masc|Number=Sing|Variant=Long
+вѣкоу  Case=Loc|Gender=Masc|Number=Sing|Variant=Long
+вѣкомь  Case=Voc|Gender=Masc|Number=Sing|Variant=Long
+вѣкʼ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+вѣкома  Case=Dat|Gender=Fem|Number=Sing|Variant=Long
+вѣкъі  Case=Nom|Gender=Masc|Number=Plur|Variant=Long
+вѣкь  Case=Nom|Gender=Masc|Number=Sing|Variant=Short",,accepted,0.95,"All forms are variations of the noun 'вѣкъ' with different cases and numbers, indicating a single lemma.","вѣкъ: Въ вѣкъ въздрадоуѭтъ сѩ
+вѣкꙑ: Въселѭ сѩ вь селѣ твоемъ въ вѣкꙑ
+вѣка: … потрѣбітъ сѩ въ вѣкъ ї въ вѣкъ вѣка",,,,,,,
+24,L00071,имати,VERB,"и҅мꙙ  Case=Nom|Gender=Masc|Number=Sing|Person=3|VerbForm=Fin|Voice=Act
+иматъ  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+има  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имамъ  Case=Nom|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅маши  Case=Nom|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+имате  Case=Nom|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мавѣ  Case=Nom|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+имамь  Case=Nom|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мата  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мать҆  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Inf|Voice=Act
+и҅маже  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имали  Case=Nom|Number=Plur|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+и҅мамꙑ  Case=Nom|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅маниї  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мати  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Inf|Voice=Act
+имѫтъ  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫште  Case=Nom|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштааго  Case=Gen|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+ꙇмѫштѧ  Case=Dat|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имѫшти  Case=Ins|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫшта  Case=Dat|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имѫштю  Case=Loc|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштѫ  Case=Voc|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштемъ  Case=Gen|Number=Dual|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+ꙇмѫще  Case=Dat|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+їмѫмѫтъ  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и͑мѫштаꙿго  Case=Gen|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имѫштеи  Case=Loc|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштема  Case=Gen|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштии҆  Case=Ins|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштиїмъ  Case=Gen|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и͑мѫштиихъ  Case=Dat|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мѫштоу  Case=Voc|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+ꙇмѫштъ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имѫштѫмоу  Case=Gen|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и͑мѫштⱕ  Case=Gen|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имѫщеи  Case=Loc|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+имѫщема  Case=Gen|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+ꙇмѫщоумоу  Case=Gen|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅мꙑ  Case=Nom|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",,accepted; kept as weak; kept as weak; accepted,0.95,"The form 'и҅мꙙ' is the stem of the verb 'имати' (to have), with various case endings. The lemma is the infinitive form, and the forms are all finite verbs with different cases and genders. / All forms are variations of the verb 'имати' (to have), with different conjugations and tenses. / The forms a","и҅мꙙ: да повѣдаѥ͑тъ къждо васъ своѥ͗ и͑мꙙ и͑ …
+иматъ: тебе же и͑матъ причⱕсть͗ника сътворити о͑гню вѣчьноуо҄умоу …
+има: и͑ не дастъ о͑гню сътѫжити и͑ма",,,,,,,
+25,L00072,ѭ,PRON,ѭ  Case=Nom|Gender=Neut|Number=Sing|PronType=Prs|Reflex=Yes,,accepted,1.0,"The form 'ѭ' is the only form listed and matches the seed form. It is a reflexive pronoun, likely 'себе' or similar, with the ending 'ъ' indicating nominative singular.",ѭ: Тъі на моріхъ основалъ ѭ естъ И на рѣкахъ оуготовалъ ѭ …,,,,,,,
+26,L00073,вьсѣ,DET,"вьсѣхъ  Case=Gen|Gender=Masc|Number=Plur|PronType=Prs
+вь҆се  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+вь҆сꙙ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+вьсѣкъ  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs
+вьсь  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+вь҆са  Case=Acc|Gender=Masc|Number=Sing|PronType=Prs
+вьсѩ  Case=Dat|Gender=Masc|Number=Sing|PronType=Prs
+вьсѣми  Case=Instr|Gender=Masc|Number=Plur|PronType=Prs
+вьсеи  Case=Instr|Gender=Masc|Number=Sing|PronType=Prs
+вьсѫ  Case=Loc|Gender=Masc|Number=Sing|PronType=Prs
+вь҆сего  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs
+вь҆семоу  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs
+вьсѣмь  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs
+вьсѣко  Case=Gen|Gender=Masc|Number=Plur|PronType=Prs
+вьсеѭ  Case=Loc|Gender=Masc|Number=Sing|PronType=Prs
+вь͗сь͗жде  Case=Loc|Gender=Masc|Number=Sing|PronType=Prs
+вьсѣкѫ  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+вьсѣка  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+вь҆сеѧ  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+вь҆сѣкоѧ  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+вь҆сѫдоу  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs
+вь҆сел҄енѫѭ̑  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+вь͗сел̑енѣи͗  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+вьсемь  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs",,accepted after revision,0.8,"The forms share common endings and are likely to be different cases and numbers of the same pronoun, possibly 'вьсѣ' as a determiner or pronoun.","вьсѣхъ: … есмъ скръбьні грѣхъи нашімꙇ мілостьѭ твоеѭ отъ вьсѣхъ зълиі нашіхъ очісті нъи г҃мь
+вь҆се: Вьсе сѣмѩ иѣковле прославіте
+вь҆сꙙ: да ѣкоже нъи чьстімъ чьсті сі ꙇхъ …",,,,,,,
+27,L00074,дасти,VERB,"дастъ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+даси  Case=Nom|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+дасте  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+дасть  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+дастꙑ  Case=Nom|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act",,accepted,0.95,"All forms are conjugations of the verb 'дасти' (to give), with variations in case, number, and person.","дастъ: Къто дастъ отъ сюна сп҃ие ісл҃ю
+даси: Ѣко не оставіші дш҃ѩ моеѩ въ адѣ …
+дасте: слышасте ли о̑убо о͑тъ н̑его гласъ ли дасте ѥ͑моу слово",,,,,,,
+28,L00075,нѣстъ,VERB,"нѣстъ  Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+нѣсмъ  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+нѣси  Mood=Ind|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+нѣсте  Mood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+нѣсмь  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+нѣсть  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+нѣста  Mood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act",,kept as weak,0.47,"All forms are variations of the verb 'нѣстъ' (to carry), with different endings indicating tense, person, and number.","нѣстъ: Ѣко нѣстъ въ оустѣхъ ихъ истинъі
+нѣсмъ: виждь рабе бж͆иї я͑ко мы нѣсмъ толʼми виньни я͑коже непослоушь͗ливиї чловѣци и …
+нѣси: Ѣко нѣсі оставілъ вьсіскаѭщіихъ тебе г҃і",,,,,,,
+29,L00078,насъ,PRON,"насъ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+насъіштѫ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs",,kept as weak,0.47,"The forms 'насъ' and 'насъіштѫ' are likely different forms of the same word, with 'насъ' as the base form. The endings 'ъ' and 'іштѫ' suggest different grammatical cases or numbers.","насъ: ꙇ не обраті насъ въ плѣнъ народомъ поганьскъимъ х҃а раді …
+насъіштѫ: насъіштѫ сѩ егда авітъ мі сѩ слава …",,,,,,,
+30,L00083,самъ,PRON,"самъ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+сами  Case=Nom|Gender=Masc|Number=Plur|PronType=Prs
+самого  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs
+само  Case=Acc|Gender=Masc|Number=Sing|PronType=Prs
+сама  Case=Acc|Gender=Fem|Number=Sing|PronType=Prs
+самомоу  Case=Dat|Gender=Masc|Number=Sing|PronType=Prs
+самѣхъ  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs
+самарѣнъ  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs
+самѣмъ  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs
+самѣми  Case=Instr|Gender=Masc|Number=Plur|PronType=Prs
+самаранъ  Case=Gen|Gender=Masc|Number=Plur|PronType=Prs
+самомъ  Case=Loc|Gender=Masc|Number=Sing|PronType=Prs
+самомь  Case=Loc|Gender=Masc|Number=Plur|PronType=Prs
+самь͗  Case=Loc|Gender=Masc|Number=Plur|PronType=Prs
+самѫ  Case=Loc|Gender=Masc|Number=Sing|PronType=Prs
+самꙿ  Case=Loc|Gender=Masc|Number=Plur|PronType=Prs
+самарань҆  Case=Gen|Gender=Masc|Number=Plur|PronType=Prs
+самаранꙑ  Case=Gen|Gender=Fem|Number=Plur|PronType=Prs
+самариеѭ  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+самариѩ  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+самариѭ҄  Case=Gen|Gender=Fem|Number=Sing|PronType=Prs
+самарѣне  Case=Gen|Gender=Fem|Number=Plur|PronType=Prs
+самои  Case=Instr|Gender=Masc|Number=Plur|PronType=Prs
+самоіль  Case=Instr|Gender=Masc|Number=Plur|PronType=Prs
+самоуил҄ь  Case=Instr|Gender=Masc|Number=Plur|PronType=Prs",,accepted after revision,0.95,"The forms are all variations of the pronoun 'самъ', with different cases and numbers. The endings are consistent with Old Church Slavonic pronoun morphology.","самъ: молитвамі свѧтъихъ твоꙇхъ ꙇ тъи самъ бѫді ꙇ даръ твоі въселі въ …
+сами: сами же сⱕ вь͗сѣмь͗ кажѫште по въздоухоу …
+самого: тѣмьже самого его раді даръи ꙇ мілость пріемлемъ …",,,,,,,
+31,L00084,г҃лѧ,NOUN,г҃лѧ  Case=Nom|Gender=Masc|Number=Sing,,accepted,1.0,"The form 'г҃лѧ' is the nominative singular of a masculine noun, as seen in the example sentences where it is used as a noun. No other forms are provided, so it is the only form of this lemma.",г҃лѧ: а͑нѳупате не ѫ͑родъствоуи богꙑ гл͆ꙙ,,,,,,,
+32,L00085,домъ,NOUN,"домъ  Case=Nom|Gender=Masc|Number=Sing
+домоу  Case=Dat|Gender=Masc|Number=Sing
+домꙑ  Case=Gen|Gender=Masc|Number=Plur
+домовъ  Case=Gen|Gender=Masc|Number=Plur
+дома  Case=Acc|Gender=Masc|Number=Plur
+домомъ  Case=Instr|Gender=Masc|Number=Sing
+домомь  Case=Instr|Gender=Masc|Number=Sing
+домь͗  Case=Voc|Gender=Masc|Number=Sing
+домохъ  Case=Loc|Gender=Masc|Number=Sing",,accepted after revision,0.85,"The forms 'дометиа' and 'дометиꙗ' are likely from a different stem, as they share endings not found in the other forms. The remaining forms are consistent with the lemma 'домъ' and its grammatical features.","домъ: Азъ же множъствомъ милості твоеѩ вьнідѫ вь домъ твоі
+домоу: Гі҃ вьзлюбіхъ красотѫ домоу твоего И мѣсто въселеньѣ славъі твоеѩ
+домꙑ: въставъше же пои͑дошⱕ въ своѧ домы",,,,,,,
+33,L00087,рѣшити,VERB,"рѣшѧ  VerbForm=Fin|Tense=Pres|Mood=Ind|Person=3|Number=Sing|Aspect=Imp
+рѣшⱕ  VerbForm=Fin|Tense=Past|Mood=Ind|Person=3|Number=Sing|Aspect=Imp
+рѣшѩ  VerbForm=Fin|Tense=Past|Mood=Ind|Person=3|Number=Sing|Aspect=Imp
+рѣшити  VerbForm=Inf
+рѣшитъ  VerbForm=Fin|Tense=Past|Mood=Ind|Person=3|Number=Sing|Aspect=Perf
+рѣшꙙи  VerbForm=Fin|Tense=Past|Mood=Ind|Person=3|Number=Plur|Aspect=Perf",,accepted,0.95,"All forms are variations of the verb 'рѣшити' (to resolve), with different conjugations and aspects.","рѣшѧ: о͑ні же рѣшꙙ
+рѣшⱕ: о͑ни же рѣшⱕ ні
+рѣшѩ: Враѕі моі рѣшѩ зълаѣ мнѣ",,,,,,,
+34,L00090,нихъ,PRON,"нихъ  Case=Nom|Gender=Masc|Number=Plur|PronType=Prs
+н҄ихъже  Case=Nom|Gender=Masc|Number=Plur|PronType=Prs|Variant=Long
+нихь  Case=Gen|Gender=Masc|Number=Plur|PronType=Prs",,accepted,0.95,"The forms 'нихъ', 'н҄ихъже', and 'нихь' are all pronouns referring to plural masculine persons, with 'ихъ' as the base form. The endings distinguish case and possibly formality.","нихъ: Св҃тъімъ іже сѫтъ на земі его Оудіві …
+н҄ихъже: Не погоубі съ нечъстівъиимі дш҃ѩ моеѩ И …
+нихь: … небо и ꙁемлѭ и вьсѣ ꙗже вь нихь и вьсѣхь нась иже подасть намь …",,,,,,,
+35,L00091,единъ,NOUN,"единъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+единого  Case=Gen|Gender=Masc|Number=Sing
+едини  Case=Dat|Gender=Masc|Number=Sing
+едино  Case=Acc|Gender=Masc|Number=Sing
+единѫ  Case=Loc|Gender=Masc|Number=Sing
+едина  Case=Voc|Gender=Fem|Number=Sing
+единомоу  Case=Dat|Gender=Masc|Number=Plur
+единомь  Case=Gen|Gender=Masc|Number=Plur
+единоѩ  Case=Loc|Gender=Fem|Number=Sing
+единꙑ  Case=Voc|Gender=Fem|Number=Sing
+единомъ  Case=Gen|Gender=Masc|Number=Plur
+единѣмъ  Case=Dat|Gender=Masc|Number=Plur
+единѣмь  Case=Gen|Gender=Masc|Number=Plur
+единь  Case=Loc|Gender=Masc|Number=Plur
+единои  Case=Dat|Gender=Fem|Number=Sing
+единѫѭ҄  Case=Loc|Gender=Fem|Number=Plur
+единааго  Case=Gen|Gender=Fem|Number=Plur
+единаче  Case=Nom|Gender=Fem|Number=Sing
+е҅дин҄еньѥ҆  Case=Nom|Gender=Fem|Number=Sing
+Единоѫ  Case=Loc|Gender=Fem|Number=Sing
+Единоѭ  Case=Loc|Gender=Fem|Number=Plur
+ѥ҅динъ  Case=Nom|Gender=Masc|Number=Sing
+ѥ҅динѫ  Case=Acc|Gender=Masc|Number=Sing
+ѥ҅динѣмъ  Case=Dat|Gender=Masc|Number=Sing
+ѥдино  Case=Gen|Gender=Masc|Number=Sing
+ѥ҅дина  Case=Loc|Gender=Masc|Number=Sing
+ѥ҅дини  Case=Voc|Gender=Masc|Number=Sing
+ѥ҅динѣмь҆  Case=Dat|Gender=Masc|Number=Sing|Variant=Short
+ѥ͑динʼ  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+ѥ͑диначе  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+ѥ͑динѣхъ  Case=Dat|Gender=Masc|Number=Sing|Variant=Short
+ѥ҅динꙑи  Case=Loc|Gender=Masc|Number=Sing|Variant=Short
+ѥ͑дин҄ении  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+ѥ҅динои҆  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+ѥ҅диномоу  Case=Dat|Gender=Masc|Number=Sing|Variant=Short
+ѥ͑диномъ  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+ѥ҅диною  Case=Dat|Gender=Masc|Number=Sing|Variant=Short
+ѥ҅диноѧ  Case=Loc|Gender=Masc|Number=Sing|Variant=Short
+ѥ͑диноѭ҄  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+ѥ҅динь҆  Case=Loc|Gender=Masc|Number=Sing|Variant=Short",,kept as weak; kept as weak,0.47,"The forms are variations of the noun 'единъ' with different cases and genders, indicating it is a noun with multiple declensions. The grouping of endings is consistent with the known declension patterns of Old Church Slavonic nouns. / All forms are variations of the noun 'единъ' with different cases","единъ: Прізрѣ на вьсѩ жівѫштѩѩ на землі Созъдавъі единъ сц҃а ихъ Разоумѣваѩи вьсѣ дѣла їхъ
+единого: ѣкъ тъі г҃і едіного на оупьванье вьселілъ …
+едини: ꙇ се едини отъ кънижъникъ рѣшѧ вь себѣ",,,,,,,
+36,L00102,еси,AUX,ѥ҅си  Mood=Ind|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act,,accepted,1.0,The form 'ѥ҅си' is the only form listed and matches the lemma 'еси' (you are) from the auxiliary verb 'бꙑти' in the second person singular present indicative.,ѥ҅си: не примышляи͑ ми съмрьти вѣчь͗ныѧ лишити мⱕ …,,,,,,,
+37,L00103,ѣкоже,SCONJ,"ѣкоже  _
+ѣкова  Case=Nom|Gender=Fem|Number=Sing|PronType=Rel
+ѣковомь  Case=Gen|Gender=Fem|Number=Sing|PronType=Rel",,accepted,0.95,"The forms 'ѣкоже', 'ѣкова', and 'ѣковомь' are all variations of the relative pronoun 'ѣкоже', which is listed in the grammar sketch as 'иже' (SCONJ). The endings distinguish the cases (Nom, Gen) and gender (Fem) of the relative pronoun.","ѣкоже: да ѣкоже есмъ скръбьні грѣхъи нашімꙇ мілостьѭ твоеѭ …
+ѣкова: ꙇ ѣкова зеведеова ꙇ ианⸯна братра ꙇѣковл҄ѣ ꙇ …
+ѣковомь: … ꙇ възглагол҄ѭтъ съ авраамомь ꙇ исакомь ꙇ ѣковомь въ ц҃рси н҃бсцѣмь",,,,,,,
+38,L00104,рѫцѣ,NOUN,рѫцѣ  Case=Nom|Gender=Fem|Number=Sing,,accepted,1.0,"The form 'рѫцѣ' is the nominative singular of a feminine noun, and no other forms are provided that suggest different cases or numbers.",рѫцѣ: Наоучаѩ рѫцѣ моі на бранъ И положі лѫкъ …,,,,,,,
+39,L00106,сии,PRON,сии  Case=Nom|Gender=Masc|Number=Plur|PronType=Prs,,accepted,1.0,"The form 'сии' is a plural pronoun of the masculine gender, nominative case, and personal pronoun type. It matches the seed form and no other forms are provided, so it is the only form in the lemma.",сии: Сии͗ же и͑же близъ дия глагол҄емыи͗ а͑полонъ …,,,,,,,
+40,L00107,ихъ,PRON,"сихъ  Case=Nom|Gender=Masc|Number=Plur|Person=3|PronType=Prs
+сих  Case=Nom|Gender=Masc|Number=Plur|Person=3|PronType=Prs
+сихь  Case=Nom|Gender=Masc|Number=Plur|Person=3|PronType=Prs
+тѣхъ  Case=Gen|Gender=Masc|Number=Plur|PronType=Prs",,accepted; accepted,0.95,"All forms are pronouns referring to third-person plural masculine, with varying endings. / The form 'тѣхъ' is a genitive plural pronoun referring to third person plural, matching the lemma 'ихъ' (their) in the treebank conventions.","сихъ: по сіхъ оуѩдрішѩ сѩ
+сих: … велиѣ на земи и гнѣвъ на людехъ сих и падѫтъ въ острии меча и …
+сихь: … въвръженъ въ море неже да сканъдалисаатъ малꙑихъ сихь единого",,,,,,,
+41,L00108,я,PRON,"ѥ҅смъ  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs|Reflex=Yes
+ѥ҅смь҆  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs|Reflex=Yes",,accepted,0.95,"The forms ѥ҅смъ and ѥ҅смь҆ are reflexive pronouns, likely referring to 'himself' or 'itself', with the ending distinguishing between nominative and genitive cases.","ѥ҅смъ: нъ нын̑я послоушаи͑те мене я͑ко и͑ а͑зъ …
+ѥ҅смь҆: и҅ свѣтълъ ѥ҅смь҆ словесемь҆",,,,,,,
+42,L00109,очи,NOUN,очи  Case=Nom|Gender=Fem|Number=Plur,,accepted,1.0,"The form 'очи' is the nominative plural of the noun 'очи', which is a feminine noun with plural form. No other forms are provided, so it is the only form in the lemma.",очи: просвѣті очі моі еда когда оусънѫ во …,,,,,,,
+43,L00110,мы,PRON,мꙑ  Number=Plur|Person=1|PronType=Prs,,accepted,1.0,"The form 'мꙑ' is the plural first-person pronoun, matching the lemma 'мы' in the treebank conventions.",мꙑ: мꙑ же людие твоі і овьцѩ пажіті …,,,,,,,
+44,L00112,день,NOUN,"день  Case=Nom|Gender=Masc|Number=Sing
+денъ  Case=Nom|Gender=Masc|Number=Sing
+Денье  Case=Nom|Gender=Masc|Number=Sing
+деньми  Case=Dat|Gender=Masc|Number=Plur
+деніцѩ  Case=Gen|Gender=Fem|Number=Sing
+деньніцѩ  Case=Gen|Gender=Fem|Number=Sing",,accepted,0.95,"All forms are variations of the noun 'день' with different cases and grammatical features, including genitive and dative forms.","день: Варішѩ мѩ въ день озълобленьѣ моего
+денъ: Бъ҃ сѫдителъ правьденъ и крѣпокъ і тръпѣлівъ Ї не …
+Денье: Денье его ѣко сѣнь прѣходѩтъ",,,,,,,
+45,L00113,отец,NOUN,"о҃тца  Case=Gen|Gender=Masc|Number=Sing
+о҃тцъ  Case=Nom|Gender=Masc|Number=Sing
+о҅тцемъ  Case=Dat|Gender=Masc|Number=Sing
+о҃тцю  Case=Dat|Gender=Masc|Number=Sing
+о҅тцоу  Case=Loc|Gender=Masc|Number=Sing
+о҃тци  Case=Plur|Gender=Masc|Number=Plur
+о҅тцемь  Case=Dat|Gender=Masc|Number=Plur
+от҃ць  Case=Gen|Gender=Masc|Number=Plur
+о҃тцмъ  Case=Acc|Gender=Masc|Number=Plur
+о҃тцмь  Case=Acc|Gender=Masc|Number=Plur
+от҃ц  Case=Nom|Gender=Masc|Number=Plur
+о҅тꙿце  Case=Gen|Gender=Masc|Number=Sing
+о͑тцⱕ  Case=Gen|Gender=Masc|Number=Sing
+о҅ть҆ца  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆ць҆  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆цъ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆че  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆ци  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆цоу  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆ча  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅тьцемъ  Case=Gen|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+отьцемь  Case=Gen|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+отьцю  Case=Dat|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆чѫ  Case=Dat|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅тьвѣтъ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅тьнѫдь  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆ре  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆ринѫ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆чинѫ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆чь҆ство  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+отьмі  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆н҄елиже  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅тьн҄ѫдѣже  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о͑ть͗нⱕ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆ривати  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Variant=Long
+о҅ть҆чань҆ꙗ  Case=Nom|Gender=Fem|Number=Sing|Animacy=Anim|Variant=Long",,kept as weak; kept as weak,0.47,"All forms are variations of the noun 'отец' with different cases and numbers, indicating a single lemma. / The forms are all variations of the noun 'отец' with different cases and endings, indicating a single lemma with multiple forms.","о҃тца: и͑ вь͗зиде на небеса и͑ сѣде о͑ …
+о҃тцъ: Ѣкоже милоуетъ от҃цъ сн҃ъі Помілоуетъ г҃ь боѩщѩѩ …
+о҅тцемъ: а͑дамоу же о͑тъ о͑слоушания конець приѥ͑мʼшоу по …",,,,,,,
+46,L00123,пѫти,NOUN,"пѫти  Case=Nom|Gender=Masc|Number=Sing
+пѫть  Case=Nom|Gender=Masc|Number=Sing
+пѫтъ  Case=Nom|Gender=Masc|Number=Sing
+пѫтемь  Case=Dat|Gender=Masc|Number=Sing
+пѫтемъ  Case=Dat|Gender=Masc|Number=Sing
+пѫтехъ  Case=Gen|Gender=Masc|Number=Sing
+пѫтие  Case=Gen|Gender=Masc|Number=Sing
+пѫть҆мъ  Case=Dat|Gender=Masc|Number=Sing
+пѫть͗мь  Case=Dat|Gender=Masc|Number=Sing
+пѫта  Case=Acc|Gender=Masc|Number=Sing
+пѫтиѥ  Case=Gen|Gender=Masc|Number=Sing
+пѫтꙑ  Case=Gen|Gender=Masc|Number=Plur
+пѫтеі  Case=Gen|Gender=Masc|Number=Plur
+пѫтии  Case=Gen|Gender=Masc|Number=Plur
+пѫтʼникъ  Case=Nom|Gender=Masc|Number=Sing
+пѫтті  Case=Gen|Gender=Masc|Number=Plur
+пѫтье  Case=Gen|Gender=Masc|Number=Sing
+пѫть(і)  Case=Gen|Gender=Masc|Number=Plur",,kept as weak,0.47,"All forms are variations of the noun 'пѫти' with different cases and numbers, indicating a single lemma with morphological variation.","пѫти: Приімѣте наказанье еда когъда прогнѣваетъ сѩ г҃ь …
+пѫть: Сего раді законъ дасть съгрѣшаѭштеімъ пѫть
+пѫтъ: исправи прѣдъ тобоѫ пѫтъ мои",,,,,,,
+47,L00124,зело,NOUN,ꙁѣло  Case=Nom|Gender=Masc|Number=Sing,,accepted,1.0,"The form 'ꙁѣло' appears 74 times, and all instances are identical, suggesting it is the lemma itself. No other forms are provided, so the lemma is 'зело' with the features of nominative singular masculine.",ꙁѣло: сего дия ѥ͑гоже мѣниши богоу быти чловѣкъ …,,,,,,,
+48,L00130,тъчь,NOUN,"тъчь҆ѭ̑  Case=Nom|Gender=Masc|Number=Sing
+тъчиѭ̑  Case=Nom|Gender=Masc|Number=Sing
+тъчно  Case=Nom|Gender=Masc|Number=Sing
+тъчь͗нъ  Case=Nom|Gender=Masc|Number=Sing
+тъчъѭ̑  Case=Nom|Gender=Masc|Number=Sing
+тъчни  Case=Nom|Gender=Masc|Number=Sing
+тъчʼникы  Case=Nom|Gender=Masc|Number=Sing
+тъчь͗на  Case=Nom|Gender=Fem|Number=Sing
+тъченъ  Case=Nom|Gender=Masc|Number=Sing
+тъчь͗но  Case=Nom|Gender=Masc|Number=Sing
+тъчь͗нѣхъ  Case=Nom|Gender=Masc|Number=Plur",,accepted,0.95,"All forms are variations of the noun 'тъчь' with different cases and gender, indicating a noun with masculine gender and singular number in nominative case.","тъчь҆ѭ̑: нъ не и͑ждени насъ тъчь͗ѭ̑ гнѣвомъ и͑ти …
+тъчиѭ̑: … же самого вѣдѣ я͑ко любити и͑маши не тъчиѭ̑ сихъ ради нъ и͑нѣхъ многыи͗хъ ходатаю̑ …
+тъчно: ти тако въ мнозѣ молитвѣ и͑сповѣданиѥ͑мъ тъчно краденоуо̑умоу съложивъ златомь͗ и͑ли сь͗ребромъ принести",,,,,,,
+49,L00132,хъс,VERB,х꙯с  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act,,accepted,1.0,"The form 'х꙯с' is the only form listed, and it matches the lemma 'хъс' as a past tense, indicative mood, impersonal aspect verb form.",х꙯с: а͑гʼг҄ела бо ѥ͑гоже посъла г͆ь ї͆с х͆с …,,,,,,,
+50,L00133,огнь,NOUN,"о҅гн҄ь  Case=Nom|Gender=Masc|Number=Sing
+о҅гн҄емъ  Case=Gen|Gender=Masc|Number=Sing
+о҅гню  Case=Acc|Gender=Masc|Number=Sing
+огнемь  Case=Loc|Gender=Masc|Number=Sing
+о҅гн҄ѣ  Case=Dat|Gender=Masc|Number=Sing
+о҅гн҄и  Case=Ins|Gender=Masc|Number=Sing
+Огнъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+о҅гн҄ьнѫѭ̑  Case=Gen|Gender=Masc|Number=Plur
+о҅гнꙗ  Case=Gen|Gender=Fem|Number=Sing
+о҅гн҄оу  Case=Dat|Gender=Masc|Number=Plur
+огн҄ьноѥ  Case=Gen|Gender=Fem|Number=Sing
+о҅гн҄ьнѣи҅  Case=Dat|Gender=Fem|Number=Plur
+огньнѫ  Case=Gen|Gender=Fem|Number=Sing
+огна  Case=Acc|Gender=Fem|Number=Sing
+о҅гн҄ьмъ  Case=Loc|Gender=Masc|Number=Plur
+о҅гн҄ьнаꙿ  Case=Dat|Gender=Fem|Number=Plur
+огньні  Case=Gen|Gender=Masc|Number=Plur
+о͑гн҄ьніи͗  Case=Dat|Gender=Masc|Number=Plur
+о҅гн҄ьнѣ  Case=Ins|Gender=Fem|Number=Plur
+о҅гн҄ьнꙑи҆  Case=Dat|Gender=Masc|Number=Plur
+о҅гн҄ьнꙑѧ  Case=Ins|Gender=Fem|Number=Plur",,kept as weak,0.47,"All forms are variations of the noun 'огнь' with different cases and numbers, indicating it is a masculine noun with singular and plural forms.","о҅гн҄ь: И огнь отъ него въспланетъ сѩ
+о҅гн҄емъ: Ї щітꙑ съжежетъ огнемъ
+о҅гню: тебе же и͑матъ причⱕсть͗ника сътворити о͑гню вѣчьноуо҄умоу …",,,,,,,
+51,L00134,идти,VERB,"ꙇдеже  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Inf|Voice=Act
+иде  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+идетъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+идете  Aspect=Imp|Mood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+идеши  Aspect=Imp|Mood=Ind|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅демъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act
+идевѣ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+идѫ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act",,accepted; accepted,1.0,"All forms are variations of the verb 'идти' (to go), with different endings indicating tense, person, and number. / The form 'идѫ' is the infinitive of the verb 'идти' (to go), and it matches the pattern of the verb 'идти' in the treebank.","ꙇдеже: Тоу боѣшѩ сѩ страха ідеже не бѣ …
+иде: Ї ОТЪПОУСТЇ И Ї ІДЕ
+идетъ: Правъда прѣдъ нимь ідетъ І положітъ въ …",,,,,,,
+52,L00141,жена,NOUN,"жена  Case=Nom|Gender=Fem|Number=Sing
+женѫ  Case=Gen|Gender=Fem|Number=Sing
+женꙑ  Case=Dat|Gender=Fem|Number=Plur
+женѣ  Case=Ins|Gender=Fem|Number=Sing
+жено  Case=Acc|Gender=Fem|Number=Sing
+женоѭ̑  Case=Loc|Gender=Fem|Number=Sing
+женъ  Case=Voc|Gender=Fem|Number=Sing
+женамъ  Case=Dat|Gender=Fem|Number=Plur
+женахъ  Case=Acc|Gender=Fem|Number=Plur
+женомъ  Case=Gen|Gender=Fem|Number=Plur
+женѧтъ  Case=Dat|Gender=Fem|Number=Plur
+женами  Case=Ins|Gender=Fem|Number=Plur
+женама  Case=Loc|Gender=Fem|Number=Sing
+женескъ  Case=Nom|Gender=Masc|Number=Sing
+женетъ  VerbForm=Part
+женивъ  VerbForm=Part
+женоми  Case=Ins|Gender=Fem|Number=Plur",,kept as weak,0.47,"All forms are variations of the noun 'жена' with different cases and number, with some forms possibly belonging to other words or being derivatives.","жена: Бѫдѫ сн҃ві его сірі И жена его вьдова
+женѫ: то ѥ͑стъ ли богъ женѫ и͑мы
+женꙑ: блѫдьникъ сы и͑злиха паче вь͗сѣхъ чловѣкъ живѫштиихъ …",,,,,,,
+53,L00145,слышати,VERB,"слꙑшавъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшавъше  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Part|Voice=Act
+слꙑшати  Aspect=Perf|VerbForm=Inf|Voice=Act
+слꙑша  Aspect=Perf|Mood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act
+слꙑшите  Aspect=Perf|Mood=Ind|Number=Plur|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+слꙑшасте  Aspect=Perf|Mood=Ind|Number=Plur|Person=2|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшитъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=2|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшѧтъ  Aspect=Perf|Mood=Ind|Number=Plur|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшашѧ  Aspect=Perf|Mood=Ind|Number=Sing|Person=2|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑши  Aspect=Perf|Mood=Ind|Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшахъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшꙙште  Aspect=Perf|Mood=Ind|Number=Plur|Person=2|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшꙙ  Aspect=Perf|Mood=Ind|Number=Sing|Person=2|Tense=Past|VerbForm=Fin|Voice=Act
+слꙑшавъши  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Part|Voice=Act
+слꙑшиши  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Part|Voice=Act
+слꙑшѧи  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Part|Voice=Act
+слꙑшѫ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Part|Voice=Act",,kept as weak,0.47,"The forms are all variations of the verb 'слышати' (to hear), with different tenses, persons, and aspects. The endings are consistent with the conjugation patterns of Old Church Slavonic verbs.","слꙑшавъ: Си слышавъ а͑урилия͑нъ лице своѥ и͑змѣн̑ѣа͑ше различь͗нѣ …
+слꙑшавъше: о͑ни же слышавъше и͑дошⱕ съ многомъ страхомъ …
+слꙑшати: нѣси о҄убо достои͑нʼнъ слышати таи͑нъ бж͆иї",,,,,,,
+54,L00152,сѣ,PRON,"сь҆де  Case=Nom|Gender=Masc|Number=Sing
+сь҆дѣлавъ  Case=Nom|Gender=Masc|Number=Sing
+сьдѣтел҄ь  Case=Nom|Gender=Masc|Number=Sing
+сь҆делѣшꙙ  Case=Nom|Gender=Masc|Number=Sing
+сьдѣа҅  Case=Nom|Gender=Masc|Number=Sing
+сь҆дѣа҅ло  Case=Nom|Gender=Masc|Number=Sing
+сьдѣа҅лъ  Case=Nom|Gender=Masc|Number=Sing
+сь҆дѣла  Case=Nom|Gender=Masc|Number=Sing
+сь҆дѣлалꙑ  Case=Nom|Gender=Masc|Number=Sing
+сь҆дѣлахъ  Case=Nom|Gender=Masc|Number=Sing",,kept as weak,0.42,"The forms are likely reflexive pronouns with various endings, possibly indicating different cases or numbers.","сь҆де: Сьде вьселѭ сѩ ѣко їзволихъ ї
+сь҆дѣлавъ: … на н҄ь мѫчилъ томоу прѣдолѣ пль҆тиѭ̑ то сь҆дѣлавъ ꙗ҅же на ꙁълааго ѥ҅и҆ врага побѣда …
+сьдѣтел҄ь: … ѥ͑стъ мѫченикъ градъ бж͆ии͗ ѥ͑гоже хытрецъ и͑ сьдѣтел҄ь б͆ъ вышьн҄ии їероусалимъ свободъныи͗ мати павь͗лова …",,,,,,,
+55,L00153,народъ,NOUN,"народъ  Case=Nom|Gender=Masc|Number=Sing
+народи  Case=Nom|Gender=Masc|Number=Plur
+народа  Case=Gen|Gender=Masc|Number=Plur
+народомъ  Case=Instr|Gender=Masc|Number=Plur
+народоу  Case=Loc|Gender=Masc|Number=Plur
+народꙑ  Case=Dat|Gender=Masc|Number=Plur
+нарече  Case=Nom|Gender=Masc|Number=Sing
+наречетъ  Case=Nom|Gender=Masc|Number=Sing
+народѣ  Case=Loc|Gender=Masc|Number=Sing
+наречеши  Case=Nom|Gender=Masc|Number=Plur
+нарешти  Case=Nom|Gender=Masc|Number=Plur",,accepted after revision,0.95,"The forms are all variations of the noun 'народъ' with different cases and numbers, and the other forms are either verbs or unrelated.","народъ: семоу же бывъшоу чоудеси вьсь͗ тъмами народъ великомъ гласомъ вь͗скрича глагол҄ⱕ
+народи: и я͑ко отъ желания къ и͑ю҄лия͗ниї течаа͑хѫ народи вь͗си а͑гʼг҄елъ же о͑тътрⱕсъ прахъ я͑ко …
+народа: и мʼнози о͑тъ стоѧ͑штааго тоу народа бѣа͑хѫ текѫште и͑ рь͗въноуѭ҄ште кѹпьно кʼто …",,,,,,,
+56,L00155,семь,PRON,"семоу  Case=Dat|Gender=Masc|Number=Sing|PronType=Prs
+семь  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+семъ  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs
+семꙿ  Case=Loc|Gender=Masc|Number=Sing|PronType=Prs
+семелиѧ  Case=Gen|Gender=Fem|Number=Plur|PronType=Prs
+семеоновъ  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs",,accepted,0.95,"All forms are pronouns referring to a male person, with different cases and grammatical features. The lemma is 'семь' (nominative singular), and the forms vary by case and gender.","семоу: семоу же въздрастомъ съвръшеноу бывъшоу родител̑ѣ ѥмоу …
+семь: На пѫти семь по немоуже хождаахъ Съкръішѩ сѣть мнѣ
+семъ: О семъ познахъ ѣко не въсхотѣ мѩ Ѣко …",,,,,,,
+57,L00156,е,AUX,е  VerbForm=Fin|Mood=Ind|Tense=Pres|Voice=Act|Aspect=Imp,,accepted,1.0,"The form 'е' is the infinitive of the verb 'бꙑти' (to be), which is a common auxiliary verb in Old Church Slavonic. It is used as the infinitive form in the treebank.",е: МЬШѢ Е҃ О ТОМЗЕ,,,,,,,
+58,L00157,лицо,NOUN,"лица  Number=Plur|Case=Nom
+лице  Case=Nom
+лицемъ  Case=Gen
+лицемь  Case=Dat
+лицемѣри  Case=Gen|Number=Plur
+лици  Number=Plur|Case=Nom
+ліцю  Case=Dat
+лицоу  Case=Dat
+ліцѣ  Case=Loc
+лицемѣре  Case=Gen|Number=Sing
+лицихъ  Case=Gen|Number=Plur
+лицъ  Case=Gen|Number=Plur
+лиць҆  Case=Gen|Number=Sing",,accepted,0.95,"All forms are variations of the noun 'лицо' with different cases and numbers, indicating a single lemma.","лица: ПСАЛЪМЪ ДА҃ДО҃ВЪ ЕГДА БѢГАШЕ ОТЪ ЛІЦ-А БЕСЕЛОУМА …
+лице: Ѡтъвраті ліце свое да не відітъ до …
+лицемъ: Нѣстъ б҃а прѣдъ ліцемъ его",,,,,,,
+59,L00158,моѩ,PRON,моѩ  Case=Nom|Number=Sing|Person=1|PronType=Prs|Poss=Yes,,accepted,1.0,"The form 'моѩ' is the nominative singular of the first-person possessive pronoun 'моѩ', which matches the lemma 'моѩ' in the treebank conventions.",моѩ: Гл҃ъі моѩ въоуші г҃і,,,,,,,
+60,L00159,г҃ю,PRON,г҃ю  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs,,accepted,1.0,"The form 'г҃ю' is a pronoun, likely a nominative singular masculine pronoun, as it matches the pattern of other pronouns like 'азъ', 'тъ', and 'себѣ'.",г҃ю: и поѭ мені г҃ю въішьноумоу,,,,,,,
+61,L00163,творити,VERB,"творитъ  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творити  VerbForm=Inf
+творѧтъ  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Plur|Person=3|Voice=Act
+твориши  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=2|Voice=Act
+творите  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Plur|Person=2|Voice=Act
+творѭ  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=1|Voice=Act
+твори  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=1|Voice=Act
+творꙙ  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=1|Voice=Act
+творѣа҅ше  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творь҆ца  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творѣахѫ  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творѧи  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творꙙшта  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творѣше  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творꙙште  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Plur|Person=3|Voice=Act
+творѩі  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творѫ  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творь҆ць  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творꙙштии҅мъ  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творѩ  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творааше  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творимъ  VerbForm=Fin|Tense=Pres|Mood=Ind|Number=Plur|Person=1|Voice=Act
+творꙙштааго  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Sing|Person=3|Voice=Act
+творѩштеї  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Plur|Person=3|Voice=Act
+творѩштѩѩ  VerbForm=Fin|Tense=Past|Mood=Ind|Number=Plur|Person=3|Voice=Act",,accepted,0.95,"All forms are variations of the verb 'творити' (to create, to make), with different conjugations and tenses.","творитъ: ни сн͆ъ творитъ ничь͗соже безъ о͑ц͆а
+творити: И правьда го н сн҃охъ сн҃въ Хранѩщіихъ …
+творѧтъ: не вѣдѫште бо то творꙙтъ",,,,,,,
+62,L00166,тѣло,NOUN,"тѣло  Case=Nom|Gender=Masc|Number=Sing
+тѣлеса  Number=Plur|Gender=Masc|Case=Nom
+тѣла  Number=Plur|Gender=Masc|Case=Nom
+тѣломъ  Case=Dat|Gender=Masc|Number=Sing
+тѣлеси  Case=Dat|Gender=Masc|Number=Plur
+тѣлоу  Case=Loc|Gender=Masc|Number=Sing
+тѣлесѣ  Case=Gen|Gender=Masc|Number=Plur
+тѣлесе  Case=Gen|Gender=Masc|Number=Sing
+тѣлесъ  Case=Gen|Gender=Masc|Number=Sing
+тѣломь  Case=Gen|Gender=Masc|Number=Sing
+тѣлес  Case=Gen|Gender=Masc|Number=Sing
+тѣлесемъ  Case=Dat|Gender=Masc|Number=Plur
+тѣлесемь  Case=Dat|Gender=Masc|Number=Plur
+тѣлесноѥ҆  Case=Nom|Gender=Fem|Number=Sing
+тѣлесоу  Case=Loc|Gender=Masc|Number=Plur
+тѣлесъи  Case=Dat|Gender=Masc|Number=Plur
+тѣлесънѫ  Case=Gen|Gender=Fem|Number=Sing
+тѣлесь҆на  Case=Nom|Gender=Fem|Number=Sing
+тѣлесы  Case=Gen|Gender=Fem|Number=Plur
+тѣлѣ  Case=Gen|Gender=Fem|Number=Sing",,accepted,0.95,"All forms are variations of the noun 'тѣло' with different cases and numbers, indicating a single lemma.","тѣло: тѣло
+тѣлеса: ꙇ дѹшѧ нашѧ ꙇ тѣлеса очисті
+тѣла: … ношть͗ я͑коже не и͑мѣти и͑мъ силы ни тѣла цѣла ни кости",,,,,,,
+63,L00170,рѫкѫ,NOUN,"рѫкѫ  Case=Nom|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкоу  Case=Dat|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+рѫка  Case=Acc|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкꙑ  Case=Gen|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкама  Case=Loc|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкъ  Case=Voc|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкъі  Case=Voc|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкахъ  Case=Gen|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкоѭ̑  Case=Loc|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long
+рѫками  Case=Dat|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long
+рѫковѩти  Case=Nom|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long
+рѫкоѧ҅ть҆  Case=Nom|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long
+рѫку  Case=Acc|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+рѫкѫѫ  Case=Nom|Gender=Fem|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Long",,accepted,0.95,"All forms are variations of the noun 'рѫкѫ' with different cases and numbers, indicating a feminine noun with animate animacy.","рѫкѫ: Прострѣтъ рѫкѫ своѭ на въздание
+рѫкоу: … ѣще створіхъ се Аще естъ неправьда вь рѫкоу моею Ащте вьздахъ въздаѭщимъ ми зъло …
+рѫка: Воскръсні г҃і бж҃е мои да възнесетъ сѩ рѫка твоѣ",,,,,,,
+64,L00171,фарисѣи,NOUN,"фарисѣи  Case=Nom|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисеи  Case=Nom|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисѣемъ  Case=Dat|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисеѡ̑въ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисѣовъ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисѣомъ  Case=Dat|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисѣии  Case=Gen|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисѣиска  Case=Nom|Gender=Fem|Number=Sing|Animacy=Inan|Variant=Short
+фарисеиска  Case=Nom|Gender=Fem|Number=Sing|Animacy=Inan|Variant=Short
+фарисеи҅нѫ  Case=Gen|Gender=Fem|Number=Sing|Animacy=Inan|Variant=Short
+фарисеомъ  Case=Dat|Gender=Fem|Number=Sing|Animacy=Inan|Variant=Short
+Фарисею  Case=Voc|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисеѡ̑вѣ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short
+фарисѣовѣ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Inan|Variant=Short",,kept as weak,0.47,"The forms are variations of the noun 'фарисѣи', with different cases, genders, and numbers. The lemma is the nominative plural form, and the forms include genitive, accusative, and other cases.","фарисѣи: … ймꙑ ꙇ не ѣко кънижъници ихъ и фарисѣи
+фарисеи: … намъ правꙿдѫ и҅ꙁлиха и҅мѣти паче кн҄ихчии҆ и҅ фарисеи҆
+фарисѣемъ: … отъвѣштавъ рече и҃съ рече къ законьникомъ и фарисѣемъ г҃лѧ",,,,,,,
+65,L00174,анѳупатъ,VERB,"а͑нѳупатъ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+а͑нѳупата  Case=Dat|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+а͑нѳупате  Case=Acc|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+а͑нѳупатомъ  Case=Instr|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+а͑нѳупатоу  Case=Loc|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act",,accepted,0.95,"All forms are inflected variants of the verb 'анѳупатъ' with different cases and number, indicating a single lemma.","а͑нѳупатъ: Бꙑвъшоу же таковоуо̑умоу дьни вь͗ н̑ьже прѣдъсѣдъ а͑нѳупатъ въ народѣ повелѣ привести рабꙑ хс͆овꙑ …
+а͑нѳупата: вь͗веденоу же ѥ͑моу бꙑвъшоу прѣдъ а͑нѳупата рече а͑нѳупатъ къ ст͆оуо̑умоу
+а͑нѳупате: да о̑убо о̑уже слꙑша вь͗са наша а͑нѳупате",,,,,,,
+66,L00176,тобо,PRON,"тобоѭ  Case=Nom|Number=Sing|Person=2|PronType=Prs
+тобоѫ  Case=Gen|Number=Sing|Person=2|PronType=Prs
+тобѫѭ  Case=Dat|Number=Sing|Person=2|PronType=Prs",,accepted,0.95,"All forms are pronouns of the second person, singular, with varying cases. The lemma is 'тобо' with features indicating person, number, and pronoun type.","тобоѭ: къиже даръи ꙇмамъ прѣдъ тобоѭ сѫтъ
+тобоѫ: исправи прѣдъ тобоѫ пѫтъ мои
+тобѫѭ: Ї оутвръділъ мѩ есі прѣдъ тобѫѭ въ вѣкъ",,,,,,,
+67,L00178,тѣмь,NOUN,"тѣмь  Case=Nom|Gender=Fem|Number=Sing
+тѣмъ  Case=Gen|Gender=Fem|Number=Sing
+тѣмже  Case=Dat|Gender=Fem|Number=Sing
+тѣми  Case=Ins|Gender=Fem|Number=Sing
+тѣм  Case=Loc|Gender=Fem|Number=Sing
+тѣма  Case=Acc|Gender=Fem|Number=Sing
+тѣмьже  Case=Dat|Gender=Fem|Number=Sing",,kept as weak,0.47,"All forms are variations of the noun 'тѣмь' with different cases and endings, indicating a feminine singular noun with various case forms.","тѣмь: тѣмь противѫ сѣдинамъ покажи и͑ разоума и͑ …
+тѣмъ: … живѫштиихъ видѧ чловѣчьскы добрыѧ жены и дьштери тѣмъ похотⱕ и͑ вь лице бесѣдоуѧ и͑мъ …
+тѣмже: тѣмже и͑ равьночь͗стьноу вѣнь͗цоу славы съподобишⱕ сⱕ",,,,,,,
+68,L00179,аминь,INTJ,"аминь  _
+амин  _
+а҅минъ  _
+аминⸯ  _
+аміⷩ  _",,accepted,0.95,"All forms are variations of the interjection 'аминь', which is used in prayers and blessings. The endings vary due to orthographic and diacritic differences, but they all belong to the same lemma.","аминь: а҅минь҆
+амин: а͑мин
+а҅минъ: томоу бо хръстови и͑ бо͆у нашемоу слава …",,,,,,,
+69,L00181,зане,ADV,"зане  _
+ꙁан҄еже  _
+ꙁанида  _
+ꙁаниѳас  _
+ꙁанѥже  _",,kept as weak,0.42,"The forms 'зане', 'ꙁанѥже', and 'ꙁан҄еже' are likely variations of the adverb 'зане' with different endings, while 'ꙁанида' and 'ꙁаниѳас' may belong to different words.","зане: … въ тоулѣ Състрѣлѣті въ мракь правъіѩ сръдьцемь зане ѣже тъі съвръші оні раздроушішѩ
+ꙁан҄еже: О мѫченичи памⱕти како сытость бѫдетъ любⱕштиїмъ …
+ꙁанида: … свꙙтꙑи҅хъ вьсѣхъ и҅мена сѫтъ си їѡ̑на варахисии ꙁанида лаꙁаръ нерсисъ и҅лиа а҅вивъ марисъ маруѳа …",,,,,,,
+70,L00182,о҅ть҆,NOUN,о҅ть҆  Case=Nom|Gender=Masc|Number=Sing,,accepted,1.0,The form 'о҅ть҆' appears consistently in the corpus and matches the lemma 'о҅ть҆' as a nominative singular masculine noun.,о҅ть҆: И оправъданъѣ го не отъстѫпішѩ оть мене,,,,,,,
+71,L00185,чьто,PRON,"чьто  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+чьти  Case=Gen|Gender=Masc|Number=Sing|PronType=Prs
+чьтеши  Case=Acc|Gender=Masc|Number=Sing|PronType=Prs
+чьтѫтъ  Case=Dat|Gender=Masc|Number=Plur|PronType=Prs
+чь͗тете  Case=Voc|Gender=Masc|Number=Plur|PronType=Prs
+чьтетъ  Case=Loc|Gender=Masc|Number=Plur|PronType=Prs
+чь҆тениѥ҅  Case=Nom|Gender=Masc|Number=Sing|PronType=Prs
+чь҆тꙑ  Case=Gen|Gender=Fem|Number=Plur|PronType=Prs",,kept as weak,0.42,"The forms are likely pronouns referring to 'who' or 'whom', with variations in case and number. However, the grouping of forms may be incorrect due to the lack of shared endings across the corpus.","чьто: Гі҃ чьто сѩ оумьножішѩ сътѫжаѭще мі
+чьти: чьти о҃тца и матерь
+чьтеши: что можетъ сътворити ѥ͑гоже ты чьтеши да вѣроуѥ͑мъ ѥ͑моу",,,,,,,
+72,L00187,дѣла,NOUN,"дѣла  Number=Plur|Gender=Masc|Case=Nom
+дѣло  Number=Sing|Gender=Masc|Case=Nom
+дѣл҄ьма  Number=Sing|Gender=Fem|Case=Nom
+дѣлма  Number=Sing|Gender=Fem|Case=Nom
+дѣломъ  Number=Sing|Gender=Masc|Case=Gen
+дѣлꙗ  Number=Sing|Gender=Fem|Case=Nom
+дѣлъ  Number=Sing|Gender=Masc|Case=Nom
+дѣлꙑ  Number=Plur|Gender=Masc|Case=Nom
+дѣлател҄е  Number=Sing|Gender=Masc|Case=Nom
+дѣлатель  Number=Sing|Gender=Masc|Case=Nom
+дѣлѣхъ  Number=Plur|Gender=Masc|Case=Gen
+дѣлателѧ  Number=Plur|Gender=Masc|Case=Nom
+дѣлати  Number=Plur|Gender=Masc|Case=Nom
+дѣлесꙑ  Number=Plur|Gender=Masc|Case=Nom
+дѣлеса  Number=Plur|Gender=Fem|Case=Nom
+дѣлесе  Number=Plur|Gender=Fem|Case=Nom
+дѣлаѧ  Number=Plur|Gender=Fem|Case=Nom
+дѣлесемъ  Number=Plur|Gender=Masc|Case=Gen
+дѣлесемь҆  Number=Plur|Gender=Masc|Case=Gen
+дѣлесъ  Number=Plur|Gender=Masc|Case=Nom
+дѣлоу  Number=Sing|Gender=Masc|Case=Dat
+дѣлѣ  Number=Plur|Gender=Masc|Case=Gen
+дѣлаатъ  Number=Sing|Gender=Masc|Case=Nom
+дѣлаете  Number=Plur|Gender=Masc|Case=Nom
+дѣлаи  Number=Plur|Gender=Masc|Case=Nom",,kept as weak,0.47,"The forms are variations of the noun 'дѣла' with different cases and numbers, suggesting a single lemma with multiple forms.","дѣла: Ѣко оузьрѭ нс҃а дѣла пръстъ твоіхъ Лоунѫ і ѕвѣздъі ѩже …
+дѣло: Оц҃і наші повѣдѣшѩ намъ Дѣло еже съдѣла …
+дѣл҄ьма: пон҄еже за зʼмия͗ о͑блѣкохомъ сⱕ ха͆ дѣл҄ьма съвлѣцѣмъ сⱕ",,,,,,,
+73,L00190,животъ,NOUN,"животъ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+живъ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живота  Case=Gen|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+живи  Case=Dat|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живꙑ  Case=Acc|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+животѣ  Case=Loc|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+живааго  Case=Dat|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+жівѫштеі  Case=Voc|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+жива  Case=Nom|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живетъ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живеши  Case=Dat|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живѣа҅ше  Case=Nom|Gender=Fem|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живѫ  Case=Gen|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+живѫштиихъ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+Живъи  Case=Nom|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+живѫштии  Case=Dat|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+живитъ  Case=Nom|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Short
+жівіші  Case=Dat|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+животоу  Case=Dat|Gender=Masc|Number=Sing|Animacy=Anim|Definite=Ind|Variant=Long
+живꙑи҅мъ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+живѫтъ  Case=Nom|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+живѫшта  Case=Acc|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+жівѫштіхъ  Case=Gen|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+живꙑи҆  Case=Gen|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short
+живꙑи҅хъ  Case=Dat|Gender=Masc|Number=Plur|Animacy=Anim|Definite=Ind|Variant=Short",,kept as weak,0.47,"All forms are variations of the noun 'животъ' with different cases and numbers, indicating it is a masculine noun with animate animacy.","животъ: вѣчьнъі б҃же Тъи есі животъ нашь г҃і
+живъ: Жівъ гъ҃ і благословествень бъ҃ моі
+живота: … ꙇ съвѣстѹемъ нъи ѣко бальство естъ то живота вѣчьнаго г҃мь",,,,,,,
+74,L00194,заповѣдь,NOUN,"заповѣди  Case=Nom|Number=Sing|Gender=Fem
+заповѣдь  Case=Nom|Number=Sing|Gender=Fem
+заповѣдеї  Case=Nom|Number=Plur|Gender=Fem
+заповѣдѣ  Case=Gen|Number=Sing|Gender=Fem
+ꙁаповѣда  Case=Dat|Number=Sing|Gender=Fem
+заповѣдемъ  Case=Dat|Number=Plur|Gender=Fem
+заповѣдехъ  Case=Acc|Number=Sing|Gender=Fem
+заповѣстъ  Case=Nom|Number=Sing|Gender=Masc
+заповѣдаѩ  Case=Gen|Number=Plur|Gender=Fem
+заповѣдаѭ  Case=Dat|Number=Plur|Gender=Fem
+ꙁаповѣдии  Case=Ins|Number=Plur|Gender=Fem
+заповѣдаа҅ше  Case=Loc|Number=Sing|Gender=Fem
+заповѣдавъ  Case=Voc|Number=Sing|Gender=Fem
+ꙁаповѣданиѥ҆  Case=Nom|Number=Plur|Gender=Fem
+заповѣдахъ  Case=Acc|Number=Plur|Gender=Fem
+ꙁаповѣдаѥ҅ши  Case=Gen|Number=Plur|Gender=Fem
+ꙁаповѣдаѧ  Case=Dat|Number=Sing|Gender=Fem
+ꙁаповѣдаѭ̑штꙙ  Case=Ins|Number=Sing|Gender=Fem
+ꙁаповѣдемь҆  Case=Loc|Number=Sing|Gender=Fem
+заповѣдию  Case=Voc|Number=Sing|Gender=Fem
+Заповѣдиѭ  Case=Voc|Number=Plur|Gender=Fem
+заповѣдъ  Case=Gen|Number=Sing|Gender=Fem
+заповѣдьі  Case=Gen|Number=Plur|Gender=Fem
+заповѣдьмі  Case=Dat|Number=Plur|Gender=Fem
+заповѣдьхъ  Case=Acc|Number=Plur|Gender=Fem",,kept as weak,0.42,"The forms are grouped under the lemma 'заповѣдь' as a feminine noun, with various case and number endings. The high number of forms and shared endings support this grouping.","заповѣди: да исправі нъи ꙇ очістꙇ не нашіхъ …
+заповѣдь: Широка заповѣдь твоѣ ѕѣло
+заповѣдеї: Не отърини мене отъ заповѣдеї твоїхъ",,,,,,,
+75,L00195,свѣтъ,NOUN,"свѣтъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+свѣта  Case=Gen|Gender=Masc|Number=Sing
+свѣтъло  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+свѣтоу  Case=Dat|Gender=Masc|Number=Sing
+свѣштꙙ  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+свѣтѣ  Case=Loc|Gender=Masc|Number=Sing
+свѣтило  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+свѣштами  Case=Instr|Gender=Masc|Number=Sing
+свѣтелъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+свѣтила  Case=Gen|Gender=Masc|Number=Sing
+свѣтло  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+свѣштⱕ  Case=Gen|Gender=Masc|Number=Sing
+свѣте  Case=Dat|Gender=Masc|Number=Sing
+свѣтомъ  Case=Instr|Gender=Masc|Number=Sing
+свѣтъла  Case=Gen|Gender=Fem|Number=Sing
+свѣтъломъ  Case=Instr|Gender=Fem|Number=Sing
+свѣтьлъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+свѣть͗лѣ  Case=Loc|Gender=Masc|Number=Sing|Variant=Short
+свѣштамъ  Case=Dat|Gender=Masc|Number=Sing
+свѣштило  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+свѣштѫ  Case=Gen|Gender=Masc|Number=Sing
+свѣн҄е  Case=Dat|Gender=Masc|Number=Sing
+свѣтиломъ  Case=Instr|Gender=Masc|Number=Sing
+свѣтілѣ  Case=Loc|Gender=Masc|Number=Sing
+свѣтилꙑ  Case=Gen|Gender=Masc|Number=Plur",,kept as weak,0.47,"The forms are grouped under the lemma 'свѣтъ' as a masculine noun with various cases and number forms, based on the distribution of endings and the frequency of the seed form.","свѣтъ: Знамена сѩ на насъ свѣтъ ліца твоего г҃і
+свѣта: До вѣка не оузьритъ свѣта
+свѣтъло: … и͑ добии сии͗ прѣдъ вь͗сѣми ст͆ꙑи͑ми и͑дѣа͑ше свѣтъло вь͗се лице и͑ силно показаѧ",,,,,,,
+76,L00196,чъто,ADV,"чъто  _
+чътѫтъ  Case=Nom|Gender=Masc|Number=Sing
+чътеши  Case=Nom|Gender=Masc|Number=Sing|Person=2
+чътомъ  Case=Nom|Gender=Masc|Number=Sing
+чътѫ  Case=Nom|Gender=Masc|Number=Sing
+чътѫштиї  Case=Nom|Gender=Masc|Number=Sing|Person=2
+чътѫштꙙѧ  Case=Nom|Gender=Fem|Number=Sing|Person=2
+чътꙑ  Case=Nom|Gender=Fem|Number=Sing
+чътꙑи҆  Case=Nom|Gender=Fem|Number=Sing|Person=2",,accepted,0.95,"All forms are variations of the same word, likely an adverb with negative polarity, with different endings indicating case, gender, and number.","чъто: Чъто сѩ хваліші во зълобо сильнꙑ
+чътѫтъ: ҆Ѡ дѫбе блаженꙑи҆ ѥ҅гоже цѣсаре чъ҆тѫтъ властеле …
+чътеши: коего б꙯а чътеши",,,,,,,
+77,L00199,о҅баче,ADV,"о҅баче  _
+оба  _
+о҅бави  _
+о҅бавивъ  _
+о҅бавити  _
+о҅бадител҄ь  _
+обаваема  _
+о҅бавь҆е҅нь҆ꙗ  _
+обавьніка  _
+о҅бавь҆ѥ҅ниꙗ  _
+о҅бавь҆ꙗѥ  _
+о҅бадишꙙ  _",,kept as weak,0.0,"The grouping of forms under the same lemma is incorrect. The forms do not share a common stem or consistent morphological patterns, and the endings do not align with a single word or grammatical category.","о҅баче: Обаче б҃ъ избавітъ дш҃ѫ моѭ из рѫкꙑ …
+оба: и͑ бѣа͑ста о͑ба въ прѣслоушаниї бж͆ии бывъша
+о҅бави: и҅ нꙑнꙗ владꙑко господи о҅бави ми о҅ н҄емъ ꙗ҅ко печаль҆на доуша …",,,,,,,
+78,L00201,р,PRON,р  Case=Nom|Gender=Neut|Number=Sing|PronType=Prs|Reflex=Yes,,accepted,1.0,"The form 'р' is likely a reflexive pronoun, possibly 'себе' or similar, with no visible endings, suggesting it is a base form.",р: р҃,,,,,,,
+79,L00202,доньдеже,ADV,доньдеже  _,,accepted,1.0,"The form 'доньдеже' is a relative pronoun, matching the relative pronoun 'иже' in the grammar sketch. It is used in relative clauses, and the ending 'деже' is characteristic of relative pronouns in Old Church Slavonic.",доньдеже: горе не каѭ҄штии҅мъ сꙙ донь҆деже и҅мѫтъ врѣмꙙ,,,,,,,
+80,L00204,два,NUM,"дъва  Case=Nom|Number=Dual
+дъвою  Case=Dat|Number=Dual
+дъвѣ  Case=Gen|Number=Dual
+дъвѣма  Case=Acc|Number=Dual
+дъвое  Case=Loc|Number=Dual
+дъвою̑и҅хъ  Case=Gen|Number=Plur|Variant=Short",,kept as weak,0.47,"All forms are variations of the dual number of the numeral 'два', with different cases and a plural form with variant ending.","дъва: … сꙙ зѣло а͑нѳупатъ повелѣ ѧти о͑тъ множь͗ства дъва мѫжа и͑ привести ꙗ к н̑емоу
+дъвою: … роди ли того въ поустын҄и а͑сии͑стѣи посрѣдѣ дъвою҄ дѫбоу
+дъвѣ: … хромоу ли бѣдъноу неже дьвѣ рѫцѣ и дъвѣ ноѕѣ имѫштю въвръженоу бꙑти въ огнь …",,,,,,,
+81,L00210,отидти,VERB,"отиде  Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о҅тидошꙙ  Number=Plur|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о҅тити  VerbForm=Inf
+отидѫ  Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+отиди  Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+отидѣте  Number=Plur|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+о҅тишиѥ  Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+о҅тираа҅ше  Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о҅тидете  Number=Plur|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о͑тидетъ  Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о҅тидоста  Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о҅тидохъ  Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+о҅тидѣмъ  Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Act
+отирати  VerbForm=Inf
+о҅тишии҆  Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+о͑тишия  Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act",,accepted,0.95,"All forms are variations of the verb 'отидти' (to go), with different conjugations and endings.","отиде: о͑нъ же дрⱕхлъ о͑тиде ѥ͑же не погʼнѣва …
+о҅тидошꙙ: то слꙑшавъшꙙ о҅нꙑ о҅тидошꙙ нъ ничꙿтоже о҄успѣшꙙ
+о҅тити: и͑ прѣжде повелѣвъ нечистоуо̑умоу дх͆оу о͑тити и͑ …",,,,,,,
+82,L00211,томь,NOUN,"томь  Case=Nom|Gender=Masc|Number=Sing
+томъ  Case=Gen|Gender=Masc|Number=Sing
+тома  Case=Acc|Gender=Masc|Number=Sing
+томителю  Case=Dat|Gender=Masc|Number=Sing
+томꙿ  Case=Loc|Gender=Masc|Number=Sing
+томѣ  Case=Loc|Gender=Fem|Number=Sing
+томител҄ь  Case=Voc|Gender=Masc|Number=Sing
+томітелꙗ  Case=Voc|Gender=Fem|Number=Sing
+томениѥ  Case=Nom|Gender=Fem|Number=Sing
+томьѥниѥ  Case=Nom|Gender=Fem|Number=Sing
+томь҆ꙗ҅ше  Case=Nom|Gender=Fem|Number=Plur
+томоужде  Case=Dat|Gender=Masc|Number=Plur
+ТОМЗЕ  Case=Gen|Gender=Masc|Number=Plur
+ТОМЬЗЕ:  Case=Gen|Gender=Masc|Number=Plur
+томѫ  Case=Dat|Gender=Masc|Number=Plur",,kept as weak,0.38,"The forms are grouped under the lemma 'томь', but some forms like 'томениѥ', 'томьѥниѥ', and 'томь҆ꙗ҅ше' may belong to different words or have different grammatical functions, suggesting the grouping may not be fully accurate.","томь: И сънемъ людеі обідетъ тѩ и о томь на въісотѫ обраті сѩ
+томъ: … съмрьти ѥ͑го никʼтоже можетъ и͑сповѣдати послоушъствоуѭ̑штоу о͑ томъ богоу
+тома: … сі на коніхъ Мъі же въ імѩ тома лоукаваръ гі҃ б҃а нашего прізовемъ",,,,,,,
+83,L00221,дати,VERB,дати  VerbForm=Inf,,accepted,1.0,"The form 'дати' is the infinitive of the verb 'дати', which is the lemma. No other forms are provided, so it is the only form in the lemma.",дати: Крѣпость дѣлъ своїхъ вьзвѣстітъ людемъ своїмъ Дати …,,,,,,,
+84,L00222,бѣсъ,NOUN,"бѣсъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+бѣсꙑ  Case=Gen|Gender=Masc|Number=Plur
+бѣсомъ  Case=Dat|Gender=Masc|Number=Sing
+бѣса  Case=Acc|Gender=Masc|Number=Sing
+бѣси  Case=Ins|Gender=Masc|Number=Sing
+бѣста  Case=Loc|Gender=Masc|Number=Sing
+бѣсоу  Case=Voc|Gender=Masc|Number=Sing
+бѣсънꙑ  Case=Gen|Gender=Fem|Number=Plur
+бѣсовъ  Case=Gen|Gender=Masc|Number=Plur
+бѣство  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+бѣсънꙑѩ  Case=Gen|Gender=Fem|Number=Plur|Variant=Short
+бѣсенъ  Case=Gen|Gender=Masc|Number=Sing
+бѣсъна  Case=Acc|Gender=Fem|Number=Sing
+бѣсъноую  Case=Dat|Gender=Fem|Number=Sing
+бѣсѣхъ  Case=Gen|Gender=Masc|Number=Plur
+бѣсꙙ  Case=Gen|Gender=Masc|Number=Sing
+бѣствоу  Case=Dat|Gender=Masc|Number=Sing
+бѣсте  Case=Acc|Gender=Masc|Number=Sing
+бѣсъни  Case=Ins|Gender=Masc|Number=Plur
+бѣсънꙑи͗  Case=Gen|Gender=Fem|Number=Plur|Variant=Short
+бѣсꙙшти  Case=Gen|Gender=Masc|Number=Plur
+бѣсꙙштоу  Case=Dat|Gender=Masc|Number=Plur
+бѣсꙙштъ  Case=Voc|Gender=Masc|Number=Plur",,kept as weak,0.47,"All forms are variations of the noun 'бѣсъ' with different cases and number, and some variant forms.","бѣсъ: … же въ мльчаниї сы вь͗зь͗рѣвъ видѣ кыи͑хъ бѣсъ сьсѫмнⱕште сⱕ ѥ͑го и͑ застѫпаѭ̑штⱕ о͑тъ …
+бѣсꙑ: и͑ о̑услышавъ я͑ко вь͗си гради и͑мъ и͑ …
+бѣсомъ: а͑ бѣсомъ не поклан̑ѣѥ͑вѣ сⱕ",,,,,,,
+85,L00223,грѣхъ,NOUN,"грѣхъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+грѣхꙑ  Case=Gen|Gender=Masc|Number=Plur
+грѣси  Case=Dat|Gender=Masc|Number=Plur
+грѣха  Case=Acc|Gender=Masc|Number=Plur
+грѣхомъ  Case=Instr|Gender=Masc|Number=Plur
+грѣшьникъ  Case=Nom|Gender=Masc|Number=Sing
+грѣшьници  Case=Gen|Gender=Masc|Number=Plur
+грѣшъникꙑ  Case=Dat|Gender=Masc|Number=Plur
+грѣшъници  Case=Acc|Gender=Masc|Number=Plur
+грѣхоу  Case=Loc|Gender=Masc|Number=Plur
+грѣсѣ  Case=Nom|Gender=Fem|Number=Sing
+грѣсѣхъ  Case=Gen|Gender=Fem|Number=Plur
+грѣховъ  Case=Gen|Gender=Masc|Number=Plur
+грѣхъи  Case=Dat|Gender=Masc|Number=Plur
+грѣшенъ  Case=Acc|Gender=Masc|Number=Sing
+грѣшьніі  Case=Gen|Gender=Masc|Number=Plur
+грѣшьніка  Case=Dat|Gender=Masc|Number=Sing
+грѣшьникꙑ  Case=Acc|Gender=Masc|Number=Plur
+грѣшнааго  Case=Gen|Gender=Masc|Number=Plur
+грѣшъникъ  Case=Nom|Gender=Masc|Number=Sing
+грѣшъница  Case=Nom|Gender=Fem|Number=Sing
+грѣшъницѣ  Case=Dat|Gender=Fem|Number=Sing
+грѣшъныи͗  Case=Acc|Gender=Masc|Number=Sing
+грѣшь҆ною̑  Case=Instr|Gender=Fem|Number=Sing
+грѣшь҆нъ  Case=Gen|Gender=Masc|Number=Sing",,kept as weak,0.47,"The forms are grouped under the lemma 'грѣхъ' as a masculine noun, with various case and number forms. The forms like 'грѣшьникъ' and 'грѣшъница' are considered derivatives or related nouns, but they are not forms of the same word as 'грѣхъ'.","грѣхъ: … възѧлі молꙇмъ тѧ да очіститъ нъи отъ грѣхъ нашіхъ ꙇ къ небесьсцѣі любъві при]ведетъ …
+грѣхꙑ: Облічѭ тѩ И поставлѭ прѣдъ ліцемъ твоімъ грѣхꙑ твоѩ
+грѣси: Блажені імъже сѫ.....тъ безаконеньѣ имъже прікръішѩ сѩ …",,,,,,,
+86,L00227,пророкъ,NOUN,"пророкъ  Case=Nom|Gender=Masc|Number=Sing
+пророка  Case=Gen|Gender=Masc|Number=Sing
+пророци  Case=Gen|Gender=Masc|Number=Plur
+пророкꙑ  Case=Dat|Gender=Masc|Number=Plur
+пророкомъ  Case=Instr|Gender=Masc|Number=Sing
+пророкомь  Case=Instr|Gender=Masc|Number=Sing
+пророцѣ  Case=Loc|Gender=Masc|Number=Plur
+пророцѣхъ  Case=Loc|Gender=Masc|Number=Plur
+пророче  Case=Dat|Gender=Masc|Number=Sing
+прорече  Case=Dat|Gender=Masc|Number=Sing
+проречениѥ҆  Case=Nom|Gender=Masc|Number=Sing
+проркъ  Case=Nom|Gender=Masc|Number=Sing
+пророчь҆скꙑ  Case=Gen|Gender=Masc|Number=Sing
+пророчѫ  Case=Gen|Gender=Masc|Number=Sing
+прорѣшѧ  Case=Gen|Gender=Masc|Number=Sing
+прорасти  Case=Nom|Gender=Masc|Number=Sing
+проречении҆  Case=Nom|Gender=Masc|Number=Sing
+проречению̑  Case=Dat|Gender=Masc|Number=Sing
+прорицании  Case=Gen|Gender=Masc|Number=Plur
+прорицаниꙗ  Case=Nom|Gender=Fem|Number=Sing
+прорицахомъ  Case=Gen|Gender=Masc|Number=Plur
+проричетъ  Case=Nom|Gender=Masc|Number=Sing
+проричꙙ  Case=Nom|Gender=Masc|Number=Sing
+пророкоу  Case=Dat|Gender=Masc|Number=Sing
+пророчица  Case=Nom|Gender=Fem|Number=Sing",,kept as weak,0.47,"All forms are variations of the noun 'пророкъ' with different cases and numbers, indicating a masculine noun with animate meaning.","пророкъ: … ѥ҅моу ꙁа н҄ꙗ къ богоу раꙁоумѣвъша ꙗ҅ко пророкъ ѥ҅стъ и҅мже събꙑшꙙ сꙙ ѥ҅моу вь҆са …
+пророка: мꙑ же ни пророка о̑убихомъ ни хс꙯а прѣдахомъ ни распꙙхомъ
+пророци: … ѥ҅гда хоштетъ богъ о҅бавити свꙙтꙑи҅мь҆ свои҅мъ то пророци сѫтъ ѥ҅гда ли хоштетъ съкрꙑтъ подобию̑ …",,,,,,,
+87,L00232,цѣсарь,NOUN,"цѣсарь҆  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+цѣсара  Case=Gen|Gender=Masc|Number=Sing
+цѣсароу  Case=Dat|Gender=Masc|Number=Sing
+цѣсарь҆ство  Case=Nom|Gender=Masc|Number=Sing|Variant=Long
+цѣсаремъ  Case=Loc|Gender=Masc|Number=Sing
+цѣсарь҆ства  Case=Gen|Gender=Masc|Number=Plur
+цѣсарꙙ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+цѣсару  Case=Acc|Gender=Masc|Number=Sing
+цѣсаръ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+цѣсарѣ  Case=Dat|Gender=Masc|Number=Sing|Variant=Short
+цѣсарꙿ  Case=Gen|Gender=Masc|Number=Sing|Variant=Short
+цѣсарь͗ствѣ  Case=Loc|Gender=Masc|Number=Sing|Variant=Long
+цѣсаре  Case=Dat|Gender=Masc|Number=Plur
+цѣсароуѧи  Case=Dat|Gender=Masc|Number=Plur|Variant=Long
+цѣсарь͗ска  Case=Gen|Gender=Fem|Number=Sing
+цѣсарь͗скыѧ  Case=Gen|Gender=Fem|Number=Plur
+цѣсарꙗ  Case=Acc|Gender=Fem|Number=Sing
+ц҃ѣсрствие  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+цѣсареви  Case=Dat|Gender=Masc|Number=Plur
+цѣсаревы  Case=Gen|Gender=Masc|Number=Plur
+цѣсарема  Case=Loc|Gender=Fem|Number=Sing
+цѣсаремь  Case=Loc|Gender=Fem|Number=Sing|Variant=Short
+цѣсарітъ  Case=Nom|Gender=Masc|Number=Sing|Variant=Short
+цѣсарихъ  Case=Gen|Gender=Fem|Number=Plur",,kept as weak,0.47,"The forms are all variations of the noun 'цѣсарь' with different cases, numbers, and variants. The endings are consistent with Old Church Slavonic noun morphology.","цѣсарь҆: вьсі сѫштеі окръстъ его прінесѫтъ дарꙑ Страшьноумоу …
+цѣсара: … не о҄укроштеныи͗ о͑тъврѣшти сⱕ х͆а своѥ͑го небесьнааго цѣсара и͑ бѣсѣхъ сⱕ приложити
+цѣсароу: покори сⱕ мь͗нѣ чловѣче и͑ цѣсароу да не о҄умь͗реши",,,,,,,
+88,L00235,зъло,ADJ,"зъло  Case=Nom|Gender=Masc|Number=Sing|Degree=Pos
+зъла  Case=Gen|Gender=Fem|Number=Sing|Degree=Pos
+зълоу  Case=Dat|Gender=Masc|Number=Sing|Degree=Pos
+зълꙑ  Case=Ins|Gender=Masc|Number=Sing|Degree=Pos
+ꙁълъ  Case=Gen|Gender=Masc|Number=Sing|Degree=Pos
+ꙁълоби  Case=Dat|Gender=Masc|Number=Plur|Degree=Pos
+зълаа  Case=Gen|Gender=Fem|Number=Plur|Degree=Pos
+зълодѣи  Case=Dat|Gender=Masc|Number=Plur|Degree=Pos
+зълааго  Case=Gen|Gender=Masc|Number=Plur|Degree=Pos
+зълаѣ  Case=Dat|Gender=Fem|Number=Sing|Degree=Pos
+зълѣ  Case=Loc|Gender=Masc|Number=Sing|Degree=Pos
+зълоба  Case=Nom|Gender=Fem|Number=Sing|Degree=Pos
+ꙁъломъ  Case=Gen|Gender=Masc|Number=Sing|Degree=Pos
+ꙁълꙑи  Case=Dat|Gender=Masc|Number=Plur|Degree=Pos
+зълꙑѩ  Case=Dat|Gender=Fem|Number=Sing|Degree=Pos
+зълобы  Case=Gen|Gender=Fem|Number=Plur|Degree=Pos
+зълое  Case=Nom|Gender=Fem|Number=Sing|Degree=Pos
+ꙁълоѥ҆  Case=Nom|Gender=Fem|Number=Sing|Degree=Pos
+ꙁълꙑи҅ми  Case=Dat|Gender=Masc|Number=Plur|Degree=Pos
+ꙁълꙑи҅хъ  Case=Gen|Gender=Masc|Number=Plur|Degree=Pos
+зълиі  Case=Gen|Gender=Masc|Number=Plur|Degree=Pos
+зълобѣ  Case=Loc|Gender=Masc|Number=Sing|Degree=Pos
+зълобѫ  Case=Gen|Gender=Masc|Number=Sing|Degree=Pos
+ꙁълодѣа  Case=Nom|Gender=Masc|Number=Sing|Degree=Pos
+ꙁълѫ  Case=Gen|Gender=Masc|Number=Sing|Degree=Pos",,kept as weak,0.47,"The forms are grouped based on shared endings and morphological patterns, suggesting they are all forms of the same adjective.","зъло: … вь рѫкоу моею Ащте вьздахъ въздаѭщимъ ми зъло Отъпадѣмъ оубо отъ врагъ моіхъ тъщъ …
+зъла: … подвіжѫ сѩ отъ рода въ родъ бе зъла
+зълоу: … сѩ вьспѩть ї постꙑдѩтъ сѩ хотѩштеі моемоу зълоу",,,,,,,
+89,L00238,тогда,ADV,"тогда  _
+Тогъда  _",,accepted,0.95,"Both forms are variations of the same adverb, with 'тогда' being the base form and 'Тогъда' being a variant with a different ending.","тогда: Очі моі тогда відіте правъінѩ
+Тогъда: Тогъда възложетъ на олтръ твои тельцѩ",,,,,,,
+90,L00242,ц҃срствие,NOUN,"ц҃срствие  Case=Nom|Gender=Neut|Number=Sing
+ц҃срствиѣ  Case=Dat|Gender=Neut|Number=Sing
+ц҃срствии  Case=Loc|Gender=Neut|Number=Sing
+ц҃срство  Case=Gen|Gender=Neut|Number=Sing
+ц҃срстви  Case=Acc|Gender=Neut|Number=Sing
+ц҃срствию  Case=Voc|Gender=Neut|Number=Sing
+ц҃срствоуоутъ  Case=Loc|Gender=Neut|Number=Sing|Variant=Short",,accepted,0.95,All forms are variations of the noun 'ц҃срствие' with different cases and possibly variant endings.,"ц҃срствие: … избави нꙑ отъ неприѣзни ѣко твое естъ ц҃срствие ꙇ сила и слава вь вѣкꙑ …
+ц҃срствиѣ: ꙇштѣте же паче ц҃срствиѣ б҃жиѣ ꙇ҅ правъдꙑ его ꙇ҅ си …
+ц҃срствии: тъгда праведьнии просвьтѧтъ сѧ ѣко слъньце въ ц҃срствии отъца ихъ",,,,,,,
+91,L00247,хотѣти,VERB,"хотѣаше  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣа҅хѫ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+хотѣлъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣхꙿ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣхъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣше  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣшꙙ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+хотѣвъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣвъшоу  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣвъшѧѩ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣниѥ҆  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣнъѣ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣньѣ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣсте  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+хотѣті  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+хотѣхѫ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act",,kept as weak,0.47,"All forms are likely inflections of the verb 'хотѣти' (to want), with variations in tense, mood, aspect, and person.","хотѣаше: и͑ о̑услышавъ я͑ко вь͗си гради и͑мъ и͑ …
+хотѣа҅хѫ: ЇЗЕКИЮ ЛЮДЕМЪ ПРѢСЕЛЕНЬЕ ЕГДА ХОТѢАХѪ ІЗИТІ
+хотѣ: ѥ҅лико бо можааше сътвори мь҆нѣ а҅кꙑ и҅ хотѣ",,,,,,,
+92,L00252,избави,VERB,"избаві  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+и҅ꙁбавитъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+избавилъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+и҅ꙁбавити  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Inf|Voice=Act
+избавление  Case=Nom|Gender=Neut|Number=Sing
+и͑збѫдетъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Fut|VerbForm=Fin|Voice=Act
+избъранꙑѩ  Case=Gen|Gender=Fem|Number=Plur
+избꙑтъка  Case=Gen|Gender=Fem|Number=Sing
+їзбъра  Case=Nom|Gender=Fem|Number=Sing
+Избавітелъ  Case=Nom|Gender=Masc|Number=Sing
+и҅ꙁбавител҄ь  Case=Nom|Gender=Masc|Number=Sing
+и҅ꙁбавь҆ѭ̑  Case=Nom|Gender=Fem|Number=Sing
+ꙇ҅збъранꙑхъ  Case=Gen|Gender=Masc|Number=Plur
+избърахъ  Case=Nom|Gender=Masc|Number=Sing
+и͑збыти  Case=Nom|Gender=Fem|Number=Sing
+избꙑтъкꙑ  Case=Gen|Gender=Fem|Number=Plur
+и҅ꙁбавивꙑи  Case=Nom|Gender=Masc|Number=Plur
+ізбавіте  Case=Nom|Gender=Masc|Number=Plur
+и҅ꙁбавителю  Case=Dat|Gender=Masc|Number=Sing
+избавлениѣ  Case=Nom|Gender=Neut|Number=Sing
+избавѩтъ  Case=Nom|Gender=Masc|Number=Sing
+ИЗБІ  Case=Nom|Gender=Masc|Number=Sing
+избивꙑ  Case=Nom|Gender=Fem|Number=Plur
+и҅ꙁбишꙙ  Case=Nom|Gender=Masc|Number=Sing",,accepted,0.95,"The forms are all variations of the verb 'избави' (to deliver, save), with different conjugations and inflections.","избаві: да мілостіѭ твоеѭ ꙇзбаві нъи г҃мь наші
+и҅ꙁбавитъ: Избавітъ мѩ отъ врагъ моіхъ сілънъіхъ І …
+избавилъ: Избавілъ мѩ есі г҃і бж҃е рѣснотъі",,,,,,,
+93,L00260,подобати,VERB,"подобаатъ  Mood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+подобаа҅ше  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+подобаетъ  Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+подобаа  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+подобаꙿтъ  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+подобаѥ҆  Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act",,accepted,0.95,"All forms are variations of the verb 'подобати' (to befit, befitting), with different conjugations and tenses.","подобаатъ: бесрамь͗ная жена сѫшти стыди сⱕ я͑коже подобаатъ женамъ
+подобаа҅ше: подобаа҅ше бо о҅смрадивъшоуо̑умоу христосовами хоулами на смрадь҆нѣ …
+подобаетъ: Тебѣ подобаетъ пѣснъ бж҃е въ сионѣ",,,,,,,
+94,L00264,пѧть,NOUN,"пѧть  Case=Nom|Gender=Fem|Number=Sing
+пꙙти  Case=Nom|Gender=Fem|Number=Plur
+пꙙтиѭ̑  Case=Gen|Gender=Fem|Number=Plur
+пѧтое  Case=Neut|Gender=Fem|Number=Sing|Degree=Pos
+пꙙтъ  Case=Nom|Gender=Masc|Number=Sing
+пꙙтъкъ  Case=Nom|Gender=Masc|Number=Plur
+пꙙть҆цѣ  Case=Nom|Gender=Fem|Number=Sing
+пѧтьѭ  Case=Gen|Gender=Fem|Number=Sing
+пꙙтꙑи  Case=Dat|Gender=Fem|Number=Plur",,accepted,0.95,"All forms are variations of the noun 'пѧть' with different cases and numbers, indicating a feminine noun with singular and plural forms.","пѧть: биѭ̑штиїмъ же и͑змѣнивꙿшемъ сꙙ пꙙть͗ кратꙑ и͑ …
+пꙙти: и҅ ꙁатвори ї въ хꙑꙁинѣ пꙙти десꙙтъ ти пꙙти лѣтъ сѫшта никомоуже …
+пꙙтиѭ̑: пꙙтиѭ҄ хлѣбъ пꙙть҆ тꙑсѫштъ насꙑтивъшꙋ въ поустꙑн҄и …",,,,,,,
+95,L00266,г҃мь,NOUN,г҃мь  Case=Nom|Gender=Masc|Number=Sing,,accepted,1.0,"The form 'г҃мь' appears in multiple contexts and is consistently used as a noun in the nominative singular, indicating it is the lemma.",г҃мь: ꙇ тоѧзе ради зашчіті нъи г҃мь,,,,,,,
+96,L00267,противѫ,VERB,"противѫ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+противити  VerbForm=Inf
+противлѣахъ  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+протꙙгъше  Aspect=Perf|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act
+протешетъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+противенъ  Case=Nom|Number=Sing|Gender=Masc|Person=3|VerbForm=Part|Voice=Act
+протівітъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+противънꙑѧ  Case=Nom|Number=Plur|Gender=Fem|Person=3|VerbForm=Part|Voice=Act
+противънꙑѩ  Case=Nom|Number=Plur|Gender=Fem|Person=3|VerbForm=Part|Voice=Act
+противъства  Case=Nom|Number=Plur|Gender=Neut|Person=3|VerbForm=Part|Voice=Act
+противи  Aspect=Imp|Mood=Ind|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+противимъ  Aspect=Imp|Mood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act
+противиши  Aspect=Imp|Mood=Ind|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+протівнааго  Case=Gen|Number=Sing|Gender=Masc|Person=3|VerbForm=Part|Voice=Act
+противникъ  Case=Nom|Number=Sing|Gender=Masc|Person=3|VerbForm=Part|Voice=Act
+противꙿша  Aspect=Imp|Mood=Ind|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act
+противь҆нии  Case=Nom|Number=Plur|Gender=Masc|Person=3|VerbForm=Part|Voice=Act
+противьнъ  Case=Nom|Number=Sing|Gender=Masc|Person=3|VerbForm=Part|Voice=Act
+противь҆ство  Case=Nom|Number=Sing|Gender=Neut|Person=3|VerbForm=Part|Voice=Act
+противьшꙙѧ҅  Case=Nom|Number=Plur|Gender=Fem|Person=3|VerbForm=Part|Voice=Act
+противьꙗ҅ѧ҅  Case=Nom|Number=Plur|Gender=Fem|Person=3|VerbForm=Part|Voice=Act
+противѧцꙇхъ  Case=Gen|Number=Plur|Gender=Masc|Person=3|VerbForm=Part|Voice=Act",,kept as weak,0.47,"The forms are all variations of the verb 'противѫ', including different tenses, moods, persons, and cases. The endings are consistent with Old Church Slavonic verb morphology.","противѫ: къто протівѫ станетъ
+противити: … и҅ дь҆штери и҅ли ръпътати на б꙯а и҅ли противити сꙙ мѡӱсии҆ а҅ и҅ не благодѣти …
+противлѣахъ: Ї именемь гн҃емь противлѣахъ сѩ їмъ",,,,,,,
+97,L00268,пѣснь,NOUN,"ПѢСНЬ  Case=Nom|Gender=Fem|Number=Sing|Variant=Long
+пѣсни  Case=Nom|Gender=Fem|Number=Plur
+пѣснъ  Case=Gen|Gender=Fem|Number=Sing
+пѣснь҆ми  Case=Instr|Gender=Fem|Number=Plur
+пѣснехъ  Case=Gen|Gender=Fem|Number=Plur
+ПѢСНІЇ  Case=Gen|Gender=Fem|Number=Plur
+ПѢС  Case=Nom|Gender=Fem|Number=Sing|Variant=Short
+пѣснеї  Case=Gen|Gender=Fem|Number=Plur
+пѣсніѭ  Case=Dat|Gender=Fem|Number=Plur
+пѣсньѭ  Case=Acc|Gender=Fem|Number=Plur
+пѣсъка  Case=Gen|Gender=Fem|Number=Sing
+пѣсъкъ  Case=Nom|Gender=Fem|Number=Sing
+пѣсъцѣ  Case=Dat|Gender=Fem|Number=Sing
+пѣсь҆цѣ  Case=Dat|Gender=Fem|Number=Sing",,kept as weak,0.47,"All forms are variations of the noun 'пѣснь' with different cases and numbers, including long and short forms.","ПѢСНЬ: ПѢСНЬ КЪ АСУРІЮ
+пѣсни: СѢДНЛА ВЪ НЕЦЪ ОТРОКОУ ГН҃Ю ДВ҃І ѢЖЕ …
+пѣснъ: Въспоіте емоу пѣснъ новѫ",,,,,,,
+98,L00271,жиꙁни,NOUN,"жиꙁни  Case=Nom|Gender=Fem|Number=Plur
+жиꙁнь҆  Case=Nom|Gender=Fem|Number=Sing
+жиꙁниѭ̑  Case=Nom|Gender=Fem|Number=Plur|Variant=Short
+жиꙁи  Case=Nom|Gender=Fem|Number=Sing|Variant=Short
+жиꙁнъ  Case=Nom|Gender=Fem|Number=Sing
+жиꙁнь҆ноѥ  Case=Nom|Gender=Fem|Number=Sing|Variant=Short",,accepted,0.95,"All forms are variations of the noun 'жиꙁни' with different cases, numbers, and variants, indicating a feminine plural noun with a short variant.","жиꙁни: и͑ въ тои͗ жизни прѣбыста
+жиꙁнь҆: тъчъѭ да полоучѫ жизнь͗
+жиꙁниѭ̑: и҅ вь҆сади крьстъ вѣроѭ̑ цвь҆тѫштъ и҅ жиꙁниѭ̑ вь҆сѣмъ сиꙗ҅ѭ̑штъ ѥ҅моуже кръстоу корениѥ҆ вь҆ …",,,,,,,
+99,L00274,доуша,NOUN,"доушѫ  Case=Nom|Gender=Fem|Number=Sing
+доушꙙ  Case=Gen|Gender=Fem|Number=Sing
+доухомь҆  Case=Dat|Gender=Fem|Number=Sing
+доуха  Case=Acc|Gender=Fem|Number=Sing
+доухомъ  Case=Instr|Gender=Fem|Number=Sing
+доухъ  Case=Loc|Gender=Fem|Number=Sing
+доуши  Case=Voc|Gender=Fem|Number=Sing
+доуша  Case=Nom|Gender=Fem|Number=Sing",,kept as weak,0.47,"The forms with plural endings are likely different words or variants, and the majority of the forms are consistent with a feminine singular noun with various cases.","доушѫ: … часы вь͗ тѣхъ ранахъ безъ гласа прѣда доушѫ
+доушꙙ: ꙇ дѹшѧ нашѧ ꙇ тѣлеса очисті
+доухомь҆: и͑ раждегъ сⱕ ст͆ыи͗ доухомь тече къ …",,,,,,,
+100,L00275,достоинъ,VERB,"достоинъ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+достоитъ  Case=Nom|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act
+достоѣние  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достои͑но  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достои҅ни  Case=Nom|Number=Plur|Gender=Masc|VerbForm=Part|Voice=Act
+достоѣнье  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достои҅на  Case=Nom|Number=Sing|Gender=Fem|VerbForm=Part|Voice=Act
+достои҅нна  Case=Nom|Number=Sing|Gender=Fem|VerbForm=Part|Voice=Act
+достоѣаше  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достоіное  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достои҅нѫ  Case=Nom|Number=Sing|Gender=Fem|VerbForm=Part|Voice=Act
+достои҅нꙑ  Case=Nom|Number=Sing|Gender=Fem|VerbForm=Part|Voice=Act
+достоѣше  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достоꙇ  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достоинаа  Case=Nom|Number=Sing|Gender=Fem|VerbForm=Part|Voice=Act
+достои҅нно  Case=Nom|Number=Sing|Gender=Fem|VerbForm=Part|Voice=Act
+достои͑нʼнъ  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достоінъи  Case=Nom|Number=Sing|Gender=Masc|VerbForm=Part|Voice=Act
+достои҅нъно  Case=Nom|Number=Sing|Gender=Fem|Verb,Form=Part|Voice=Act",,kept as weak,0.42,The forms are grouped based on shared morphological patterns and the seed form 'достоинъ' is the lemma. The forms are likely participles or adjectives derived from the verb 'достоинъ'.,"достоинъ: а͑ште ли о҄убо покориши ми сⱕ бѫдеши …
+достоитъ: да намъ не достоітъ тебѣ съгрѣшаті
+достоѣние: … г҃ь б҃ъ емоу Люди ѩже їзбьра въ достоѣние себѣ",,,,,,,

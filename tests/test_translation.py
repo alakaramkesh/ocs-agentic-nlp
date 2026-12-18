@@ -4,7 +4,9 @@
 """
 
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from evaluation import run_translation as rt
 from tools.model_client import UnifiedModelClient
@@ -95,6 +97,69 @@ class Runs(unittest.TestCase):
 
     def test_thinking_is_for_qwen_only(self):
         self.assertEqual(rt.main(["--backend", "gemini", "--think", "on"]), 2)
+
+
+class MeaningHints(unittest.TestCase):
+    def lexicon(self, tmp):
+        entries = [
+            {"lemma": "рещи", "upos": "VERB", "meaning_ru": "говорить, сказать", "confidence": 0.8,
+             "form_analyses": [{"form": "рече", "key": "рече"}, {"form": "речетъ", "key": "речетъ"}]},
+            {"lemma": "и", "upos": "CCONJ", "meaning_ru": "", "confidence": 1.0, "form_analyses": [{"form": "и", "key": "и"}]},
+            {"lemma": "рѣка", "upos": "NOUN", "meaning_ru": "река", "confidence": 0.3, "form_analyses": [{"form": "рече", "key": "рече"}]},
+            {"lemma": "имъ", "upos": "PRON", "confidence": 0.5, "form_analyses": [{"form": "имъ", "key": "имъ"}]}]
+        path = Path(tmp) / "lexicon.jsonl"
+        path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
+        return path
+
+    def test_only_entries_with_a_meaning_and_the_most_confident_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index = rt.load_meanings(self.lexicon(tmp))
+        self.assertEqual(sorted(index), ["рече", "речетъ"])
+        self.assertEqual(index["рече"]["lemma"], "рещи")
+
+    def test_hints_in_the_prompt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index = rt.load_meanings(self.lexicon(tmp))
+        hints = rt.meaning_hints("и рече имъ и рече", index)
+        self.assertEqual([h["form"] for h in hints], ["рече"])
+        p = rt.build_prompt("и рече имъ", hints=hints)
+        self.assertIn("- рече (рещи, verb): говорить, сказать", p)
+        self.assertLess(p.index(rt.MEANINGS_HEADER), p.index("Text: и рече имъ"))
+        self.assertNotIn(rt.MEANINGS_HEADER, rt.build_prompt("и рече имъ"))
+
+    def test_translate_one_sends_the_hints(self):
+        client, calls = fake_client(['{"translation": "и сказал им"}'])
+        hints = [{"form": "рече", "lemma": "рещи", "upos": "VERB", "meaning_ru": "сказать"}]
+        rt.translate_one(client, "и рече имъ", [], 0.0, {}, True, hints=hints)
+        self.assertIn("- рече (рещи, verb): сказать", calls[0]["messages"][-1]["content"])
+
+    def test_lexicon_needs_one_verse_per_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self.lexicon(tmp)
+            self.assertEqual(rt.main(["--backend", "gemini", "--lexicon", str(path)]), 2)
+            self.assertEqual(rt.main(["--lexicon", str(Path(tmp) / "missing.jsonl")]), 2)
+
+
+class Comparison(unittest.TestCase):
+    def setUp(self):
+        try:
+            import sacrebleu  # noqa: F401
+        except ImportError:
+            self.skipTest("sacrebleu not installed")
+
+    def test_paired_difference(self):
+        from evaluation import compare_translation as ct
+        refs = ["И сказал им Иисус", "Благослови, душа моя, Господа", "Господи, услышь молитву мою"]
+        cus = ["и рече имъ и҃съ", "бл҃си дш҃е моѣ г҃ѣ", "г҃и оуслꙑши молитвѫ моѭ"]
+        good = [{"cu": c, "ref": r, "hyp": r} for c, r in zip(cus, refs)]
+        bad = [{"cu": c, "ref": r, "hyp": c} for c, r in zip(cus, refs)]
+        out = ct.paired(good, bad, resamples=50)
+        self.assertEqual(out["chrF"]["first"], 100.0)
+        self.assertGreater(out["chrF"]["difference"], 0)
+        self.assertLessEqual(out["chrF"]["ci95"][0], out["chrF"]["difference"])
+        self.assertEqual((out["untranslated_share"]["first"], out["untranslated_share"]["second"]), (0.0, 1.0))
+        same = ct.paired(good, good, resamples=50)
+        self.assertEqual((same["chrF"]["difference"], same["chrF"]["ci95"]), (0.0, [0.0, 0.0]))
 
 
 class Scoring(unittest.TestCase):

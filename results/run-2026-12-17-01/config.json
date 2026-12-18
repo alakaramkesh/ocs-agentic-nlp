@@ -1,0 +1,37 @@
+{
+  "run_id": "run-2026-12-17-01",
+  "task": "lexicon check and repair (agent v2)",
+  "agent_version": "v2-checked",
+  "prompt_version": "check-v1",
+  "system_prompt": "You are an expert in Old Church Slavonic morphology and in Universal Dependencies (UD) annotation, following the conventions of the UD Old Church Slavonic PROIEL treebank. You answer with JSON only.",
+  "started": "2026-12-17T14:41:13+00:00",
+  "source_run": "run-2026-12-16-03",
+  "source_lexicon_sha1": "d7dbbd3bc0d0e632ba0d9a6c59b818034052167d",
+  "checks": [
+    "attested",
+    "infinitive"
+  ],
+  "max_candidates": 12,
+  "model": "qwen3:8b",
+  "host": "http://localhost:11434",
+  "think": false,
+  "temperature": 0.0,
+  "seed": 42,
+  "num_ctx": 16384,
+  "shots": 5,
+  "fewshot_ids": [
+    "306906",
+    "307149",
+    "244862",
+    "252838",
+    "39239"
+  ],
+  "tools": "mcp",
+  "data": "UD train, words only (UDLoader.to_agent_view)",
+  "model_info": {
+    "ollama_version": "0.40.21",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "quantization": "Q4_K_M",
+    "parameter_size": "8.2B"
+  }
+}

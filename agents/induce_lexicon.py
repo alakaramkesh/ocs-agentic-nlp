@@ -25,6 +25,10 @@ Run on your Mac (the Ollama app must be open), best overnight:
     python -m agents.induce_lexicon --forms 500 --seed data/seed/grammar_sketch_v1.txt  # v1, seeded
     python -m agents.induce_lexicon --resume run-2026-12-14-01     # after a stop
 
+Tools: by default the agent calls Ala's tools through Ala's MCP server, started as a separate
+process (agents/mcp_tools.py; needs  pip install "mcp<2"). --tools direct calls them as Python
+objects, as v0 and v1 did; the results are the same.
+
 Writes results/<run ID>/:
     config.json     every setting
     steps.jsonl     one line per group: candidates, prompts, answers, test, decision, time
@@ -51,6 +55,7 @@ from pathlib import Path
 if __package__ in (None, ""):  # allow `python agents/induce_lexicon.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agents.lexicon import form_key  # noqa: E402
+from agents.mcp_tools import McpArtefactTools, McpConnection, McpCorpus  # noqa: E402
 from agents.seed import load_seed, seed_info  # noqa: E402
 from evaluation import run_baseline as rb  # noqa: E402
 from evaluation import score as sc  # noqa: E402
@@ -506,6 +511,8 @@ def parse_args(argv):
     ap.add_argument("--model", default="qwen3:8b")
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--shots", type=int, default=5, help="fixed annotated examples shown to Qwen (default 5, as the baseline)")
+    ap.add_argument("--tools", choices=["mcp", "direct"], default="mcp",
+                    help="call Ala's tools through the MCP server (default) or directly as Python objects")
     ap.add_argument("--seed", metavar="SKETCH", help="v1 (seeded): start from Lucy's grammar sketch, e.g. data/seed/grammar_sketch_v1.txt")
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--resume", metavar="RUN_ID")
@@ -530,7 +537,7 @@ def main(argv=None, transport=None):
         config = {"run_id": logger.run_id, "task": "lexicon induction (agent)",
                   "agent_version": SEEDED_VERSION if args.seed else AGENT_VERSION,
                   "prompt_version": SEEDED_PROMPT_VERSION if args.seed else PROMPT_VERSION, "system_prompt": SYSTEM_PROMPT,
-                  "seed_sketch": seed_info(args.seed) if args.seed else None,
+                  "seed_sketch": seed_info(args.seed) if args.seed else None, "tools": args.tools,
                   "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "model": args.model, "backend": "ollama /api/chat", "host": args.host.rstrip("/"),
                   "think": False, "temperature": 0.0, "seed": rb.SEED, "num_ctx": 16384, "json_schema": True,
@@ -546,7 +553,6 @@ def main(argv=None, transport=None):
     loader = UDLoader()
     sentences = loader.to_agent_view(loader.load_file(rb.UD_DIR / "cu_proiel-ud-train.conllu", split="train"))
     index = FormIndex(sentences)
-    corpus = CorpusSearch(sentences, logger=logger)
     _, examples = fixed_examples(config["shots"])
 
     seed = None
@@ -557,8 +563,28 @@ def main(argv=None, transport=None):
             return 2
         seed = load_seed(REPO / config["seed_sketch"]["path"])
 
-    store = ArtefactStore(run_dir / "lexicon.db")
-    tools = ArtefactTools(store, logger=logger)
+    conn = None
+    if config.get("tools", "direct") == "mcp":   # runs before 17 Dec have no "tools": they called the tools directly
+        print("Starting Ala's MCP tool server (it loads the training words; a few seconds)...")
+        conn = McpConnection(db_path=run_dir / "lexicon.db", logs_dir=rb.LOGS_DIR / "mcp" / logger.run_id)
+        print(f"Connected over MCP: {len(conn.tool_names)} tools.")
+        corpus, tools = McpCorpus(conn, logger), McpArtefactTools(conn, logger)
+        store = tools
+    else:
+        corpus = CorpusSearch(sentences, logger=logger)
+        store = ArtefactStore(run_dir / "lexicon.db")
+        tools = ArtefactTools(store, logger=logger)
+    try:
+        return _loop(args, config, logger, run_dir, index, corpus, store, tools, client_args=(transport,),
+                     examples=examples, seed=seed)
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def _loop(args, config, logger, run_dir, index, corpus, store, tools, client_args, examples, seed):
+    """Steps 1-6 for every target form, with the tools given (direct or through MCP)."""
+    (transport,) = client_args
     if seed and not any(a.get("source") == "seed" for e in store.search_lexicon() for a in e["form_analyses"]):
         print(f"Lucy's sketch: {save_seed(tools, index, seed)} words written to the lexicon first.")
     sink = {}
