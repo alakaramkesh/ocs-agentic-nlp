@@ -28,3 +28,11 @@ The web UI reads precomputed run artifacts (`JSONL`, `JSON`, optional `report.tx
 git clone <REPO_URL>
 cd ocs-agentic-nlp
 docker compose up --build
+```
+
+Then open http://localhost:8501 in your browser.
+To stop and remove the container:
+
+```bash
+docker compose down
+```
