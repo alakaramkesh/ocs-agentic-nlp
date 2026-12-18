@@ -1,2 +1,30 @@
-# ocs-agentic-nlp
-Agentic NLP for Old Church Slavonic: morphology, lexicon induction, and evaluation pipelines.
+# OCS Agentic NLP
+
+An interactive Streamlit explorer and reproducible Docker packaging for inspecting saved Old Church Slavonic (OCS) agentic NLP outputs from `results/<run>/` without running models or requiring a GPU.
+
+## What the Interface Covers
+
+The web UI reads precomputed run artifacts (`JSONL`, `JSON`, optional `report.txt`, and optional SQLite fallback in `data/artefacts.db`) and provides four main views, each with a collapsible **How to interpret this view** guide:
+
+- **Sentence Analysis:** Word-by-word inspection (`word_#`, `lemma`, `upos`, `feats`) from `predictions.jsonl` or `lexicon_predictions.jsonl`, with optional UD/gold joining via `evaluation/score.py` when a `split` is configured.
+- **Lexicon, Endings & Meanings:** Searchable tabs for `lexicon.jsonl` (including full entry & `form_analyses` inspection), `endings.jsonl` (or embedded endings), and `meanings.jsonl`.
+- **Agent Steps & Tool Calls:** Paginated trace viewer for `steps.jsonl` with `decision` filtering and keyword search.
+- **Translations:** Side-by-side inspection of `translations.jsonl` (`id`, `verse_id`, `source_manuscript`, `group`, `cu`, `ref`, `hyp`) with filtering and full-text comparison.
+- **Run Metadata & Reports:** Sidebar selectors for run folders, `config.json`, `scores.json`, file-availability banners, and an expandable **Reports, Score Files & Comparisons** panel (`report.txt`, `compare_*.json`, `lexicon_scores.json`, `meaning_scores.json`).
+
+## Repository Layout (Explorer & Packaging)
+
+- `interface/app.py` — Streamlit explorer application.
+- `interface/requirements.txt` — Minimal runtime dependencies for the UI (`streamlit`, `pandas`).
+- `evaluation/score.py` — Optional UD/gold loader used when joining reference annotations.
+- `results/` — Saved run directories (e.g., `run-2026-12-17-04`, `run-2026-12-17-05`, `run-2026-12-15-01`).
+- `Dockerfile` — Slim Python image serving Streamlit on port `8501`.
+- `docker-compose.yml` — Compose service mounting `./results` read-only at `/app/results:ro`.
+- `.dockerignore` — Excludes virtual environments, caches, Git metadata, and large raw inputs from the build context.
+
+## Quick Start (Docker Compose — Recommended)
+
+```bash
+git clone <REPO_URL>
+cd ocs-agentic-nlp
+docker compose up --build
