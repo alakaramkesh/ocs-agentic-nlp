@@ -45,11 +45,11 @@ uv run --with streamlit streamlit run interface/app.py
 
 ## Team & Contributions
 
-- **Ala (@alakaramkesh) — Engineering Lead:**
+- **Ala [@alakaramkesh]([https://github.com/wbiegowska](https://github.com/alakaramkesh)) — Engineering Lead:**
   - Set up the project structure, dependencies, and data pipeline, including normalization, tokenization, and UD loading.
   - Implemented the artefact storage system, agent tools, MCP server, and structured logging for tracking agent runs and outputs.
   - Built the Streamlit results explorer and packaged the project with Docker, verifying execution on WSL/Ubuntu.
-- **Weronika (@weronika-handle) — <!-- Member role -->:**
+- **Weronika [@wbiegowska](https://github.com/wbiegowska) — <!-- Member role -->:**
   - <!-- TODO: Add 1–2 bullets summarizing completed tasks -->
 - **Liudmila (@liudmila-handle) — <!-- Member role -->:**
   - <!-- TODO: Add 1–2 bullets summarizing completed tasks -->
