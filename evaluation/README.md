@@ -101,7 +101,7 @@ python -m evaluation.run_baseline --shots 5 --lexicon results/run-2026-12-13-04/
 python -m evaluation.run_baseline --shots 5 --seed data/seed/grammar_sketch_v1.txt              # Lucy's seed (prompt v1+seed)
 ```
 
-- **Lexicon hints:** for each word of the sentence that the agent's lexicon knows, its lemma, UPOS and features.
+- **Lexicon hints:** for each word of the sentence that the agent's lexicon knows, its lemma, UPOS and features. `--hint-fields lemma` gives the lemma only (prompt version ending in `-lemma`); with `--seed`, Lucy's block stays whole.
 - **Seed hints:** Lucy's grammar sketch of the most frequent function words (`data/seed/grammar_sketch_v1.txt`, 28 lines) and her 9 example analyses (`data/seed/grammar_sketch_v1_examples.tsv`), read by `agents/seed.py`. For each word of the sentence in the sketch: its lemma, its usual part of speech ("decide from the sentence"), and Lucy's note on its features. The sketch is human knowledge, given on purpose: it is the "seeded" condition. `config.json` records the checksums of both files, and a resumed run stops if they changed.
 
 ## Translation baselines (OCS → Russian)
@@ -135,6 +135,12 @@ python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run
 python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run-2026-12-17-04/lexicon.jsonl     # meanings without verses
 python -m evaluation.compare_translation <run with hints> <run without>
 ```
+
+Two agent options on top (18 Dec):
+
+- `--hint-min-agree 0.25` leaves out meanings that fewer than a quarter of their held-out training verses agreed with (read from the `meanings.jsonl` next to the lexicon), such as г҃ла → голова.
+- `--hints-in repair` (with `--lexicon` and `--repair`) gives the meanings only in the repair step, for the words that were not translated, instead of in the first prompt (prompt `tr-v2+repair+meanings-in-repair`).
+- `--repair` (needs `pip install pymorphy3`) checks each translation, without the reference, for words that are not modern Russian: letters or marks modern Russian does not use, or words a Russian dictionary (pymorphy3, OpenCorpora) does not know, such as рече, немь, будетъ. A capitalised word inside the sentence is taken for a name. The model then rewrites the translation and is told which words to translate, with their lexicon meanings. A rewrite is kept only if fewer such words remain (2 rounds at most). `translations.jsonl` then also has `hyp_first`, `not_russian_first` and `not_russian_left`, and the report counts the repairs. `compare_translation.py` reports these words per verse for both runs when pymorphy3 is installed.
 
 ## Prediction format
 

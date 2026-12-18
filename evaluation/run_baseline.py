@@ -124,17 +124,20 @@ HINTS_HEADER = ("Entries for some of these words from a lexicon that our agent b
                 "corpus. They may contain errors: use them as hints, not as answers.")
 
 
-def lexicon_block(hints):
-    """The agent-lexicon hints for one sentence: [(word number, form, lexicon entry)] -> text."""
+def lexicon_block(hints, fields="all"):
+    """The agent-lexicon hints for one sentence: [(word number, form, lexicon entry)] -> text.
+    fields="lemma": the lemma only, without the part of speech and features."""
+    if fields == "lemma":
+        return HINTS_HEADER + "\n" + "\n".join(f"{i}. {form} → lemma {h['lemma']}" for i, form, h in hints)
     return HINTS_HEADER + "\n" + "\n".join(
         f"{i}. {form} → lemma {h['lemma']}, {h['upos']}, {h['feats']}" for i, form, h in hints)
 
 
-def make_hints(forms, lexicon=None, seed=None, min_confidence=0.0):
+def make_hints(forms, lexicon=None, seed=None, min_confidence=0.0, fields="all"):
     """The hints for one sentence. Lexicon alone: [(number, form, entry)] for the words it knows
     (v1+lexicon). Seed alone: Lucy's block (v1+seed). Both (v1+seed+lexicon): Lucy's block for the
     words in her sketch, then the lexicon's entries for the other words. Lexicon entries below
-    min_confidence are left out."""
+    min_confidence are left out. fields="lemma": the lexicon's lemmas only (Lucy's block stays whole)."""
     lex = []
     if lexicon is not None:
         for i, f in enumerate(forms, 1):
@@ -145,8 +148,10 @@ def make_hints(forms, lexicon=None, seed=None, min_confidence=0.0):
             if entry is not None and entry["confidence"] >= min_confidence:
                 lex.append((i, f, entry))
     if seed is None:
+        if fields == "lemma":
+            return lexicon_block(lex, fields) if lex else None
         return lex or None
-    blocks = [b for b in (seed_hints(forms, seed), lexicon_block(lex) if lex else None) if b]
+    blocks = [b for b in (seed_hints(forms, seed), lexicon_block(lex, fields) if lex else None) if b]
     return "\n\n".join(blocks) or None
 
 
@@ -660,6 +665,9 @@ def parse_args(argv):
     ap.add_argument("--seed", metavar="SKETCH",
                     help="Qwen + seed: add Lucy's grammar sketch (data/seed/grammar_sketch_v1.txt) as hints "
                          "(ollama, one sentence per request)")
+    ap.add_argument("--hint-fields", choices=["all", "lemma"], default="all",
+                    help="with --lexicon: give the agent lexicon's lemma, part of speech and features (all), or "
+                         "its lemma only (lemma)")
     ap.add_argument("--hint-min-confidence", type=float, default=0.0, metavar="X",
                     help="with --lexicon: leave out lexicon entries below this confidence (default 0: all)")
     ap.add_argument("--resume", metavar="RUN_ID", help="continue a run that stopped halfway")
@@ -741,6 +749,7 @@ def main(argv=None):
                                BATCH_PROMPT_VERSION if batch > 1 else PROMPT_VERSION),
             "lexicon": lexicon_info(args.lexicon) if args.lexicon else None,
             "hint_min_confidence": args.hint_min_confidence if args.lexicon else None,
+            "hint_fields": args.hint_fields if args.lexicon else None,
             "seed_sketch": seed_info(args.seed) if args.seed else None,
             "system_prompt": SYSTEM_PROMPT,
             "shots": args.shots, "fewshot_ids": example_ids, "fewshot_seed": FEWSHOT_SEED,
@@ -748,6 +757,8 @@ def main(argv=None):
             "limit": args.limit, "n_sentences": len(ids), "sent_ids": ids,
             "model_info": {} if is_api else ollama_info(host, model),
         }
+        if args.lexicon and args.hint_fields == "lemma":
+            config["prompt_version"] += "-lemma"
         run_dir.mkdir(parents=True, exist_ok=True)
         (run_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.log_run_start({k: v for k, v in config.items() if k != "sent_ids"})
@@ -793,7 +804,8 @@ def main(argv=None):
     shots = f"few-shot ({len(examples)})" if examples else "zero-shot"
     min_conf = config.get("hint_min_confidence") or 0.0
     if lexicon is not None:
-        shots += f" + lexicon hints ({config['lexicon']['run']}" + (f", confidence ≥ {min_conf:g})" if min_conf else ")")
+        shots += (f" + lexicon hints ({config['lexicon']['run']}" + (", lemmas only" if config.get("hint_fields") == "lemma" else "")
+                  + (f", confidence ≥ {min_conf:g})" if min_conf else ")"))
     if seed is not None:
         shots += f" + Lucy's seed as hints ({config['seed_sketch']['rows']} lines)"
     mode = (f"{shots}, thinking {'on' if think else 'off'}" if backend == "ollama"
@@ -806,7 +818,7 @@ def main(argv=None):
         if batch == 1 and backend == "ollama":
             for i, sid in enumerate(todo, 1):
                 forms = [w["form"] for w in gold[sid]["words"]]
-                hints = make_hints(forms, lexicon, seed, min_conf)
+                hints = make_hints(forms, lexicon, seed, min_conf, config.get("hint_fields") or "all")
                 words, attempts = annotate(client, forms, examples, think, temperature, sink,
                                            use_schema=use_schema, hints=hints)
                 if words is None and unanswered([sid], {sid: attempts}):

@@ -14,8 +14,16 @@ own, with no lexicon. The translations are scored against the Russian Synodal Bi
     python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run-2026-12-17-03/lexicon.jsonl
 
 With --lexicon (task M2-A9a), each verse's prompt also lists the Russian meanings that an agent lexicon
-(agents/induce_meanings.py) gives for its words, one verse per request. Compare two runs on the same
-verses with evaluation/compare_translation.py.
+(agents/induce_meanings.py) gives for its words, one verse per request. --hint-min-agree leaves out
+meanings that too few held-out training verses agreed with. With --repair, the agent checks each
+translation for words that are not modern Russian (Old Church Slavonic letters, or unknown to a Russian
+dictionary, pymorphy3: no reference needed) and asks the model to translate those words, with their
+meanings where the lexicon has them; a rewrite is kept only if fewer such words remain (2 rounds at most).
+Compare two runs on the same verses with evaluation/compare_translation.py.
+
+    python -m evaluation.run_translation --split dev --shots 5 --repair
+    python -m evaluation.run_translation --split dev --shots 5 --lexicon results/run-2026-12-17-03/lexicon.jsonl \
+        --hint-min-agree 0.25 --repair
 
 Test set: the records Lucy's script marks member2_test_eligible (all their UD sentences are from
 the test split, no Codex Zographensis Matthew 6), minus data/translation_test_exclusions.csv:
@@ -41,6 +49,7 @@ import os
 import random
 import sys
 import time
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -80,9 +89,25 @@ UPOS_NAMES = {"NOUN": "noun", "VERB": "verb", "ADJ": "adjective", "ADV": "adverb
               "NUM": "numeral"}
 
 
-def load_meanings(path):
+def meaning_support(lexicon_path):
+    """{lemma_id: (held-out training verses that agree, verses checked)} from the meanings.jsonl that
+    agents/induce_meanings.py writes next to the lexicon; {} if there is none."""
+    path = Path(lexicon_path).parent / "meanings.jsonl"
+    if not path.exists():
+        return {}
+    support = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            m = json.loads(line)
+            support[m["lemma_id"]] = (int(m.get("check_agree") or 0), int(m.get("check_verses") or 0))
+    return support
+
+
+def load_meanings(path, min_agree=None):
     """An agent lexicon with meanings -> {form key: {"lemma", "upos", "meaning_ru"}}. Entries without a Russian
-    meaning are left out; a form claimed by several entries keeps the one with the highest confidence."""
+    meaning are left out; a form claimed by several entries keeps the one with the highest confidence.
+    min_agree: also leave out meanings checked on 2 or more held-out verses with fewer than this share agreeing."""
+    support = meaning_support(path) if min_agree else {}
     index = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -90,6 +115,9 @@ def load_meanings(path):
         entry = json.loads(line)
         meaning = (entry.get("meaning_ru") or "").strip()
         if not meaning:
+            continue
+        agree, checked = support.get(entry.get("lemma_id"), (0, 0))
+        if min_agree and checked >= 2 and agree / checked < min_agree:
             continue
         candidate = {"lemma": entry["lemma"], "upos": entry.get("upos", ""), "meaning_ru": meaning,
                      "confidence": float(entry.get("confidence") or 0)}
@@ -116,6 +144,105 @@ def hints_block(hints):
         return ""
     return "\n".join([MEANINGS_HEADER] + [
         f"- {h['form']} ({h['lemma']}, {UPOS_NAMES.get(h['upos'], h['upos'].lower())}): {h['meaning_ru']}" for h in hints])
+
+
+# ---------------------------------------------------------------------------
+# The repair step: find words that are not modern Russian, ask for them to be translated
+# ---------------------------------------------------------------------------
+MODERN_LETTERS = set("абвгдеёжзийклмнопрстуфхцчшщъыьэюя")
+EDGE_PUNCT = ".,;:!?«»\"'()[]{}—–…„“”‘’*/"
+REPAIR_ROUNDS = 2
+
+
+def russian_dictionary():
+    """pymorphy3's Russian dictionary (OpenCorpora), the tool the copy check uses. -> (analyzer, version)"""
+    try:
+        import pymorphy3
+    except ImportError:
+        raise SystemExit("--repair needs a Russian dictionary: run  pip install pymorphy3  (with the .venv on).")
+    return pymorphy3.MorphAnalyzer(), f"pymorphy3 {pymorphy3.__version__}"
+
+
+def not_russian(word, known):
+    """True for a word with letters or marks that modern Russian does not use (ѣ, ѫ, і, titla...), or one
+    that the dictionary does not know (рече, немь, будетъ)."""
+    low = word.lower()
+    if any((c.isalpha() and c not in MODERN_LETTERS) or unicodedata.category(c) == "Mn" for c in low):
+        return True
+    parts = [p for p in low.split("-") if p]
+    return bool(parts) and not all(known(p) for p in parts)
+
+
+def copied_words(translation, known):
+    """Words of a translation that are not modern Russian, each once, in order. A capitalised word that is
+    not the first one is taken for a name and left alone (the dictionary lacks many biblical names)."""
+    out = []
+    for i, token in enumerate((translation or "").split()):
+        word = token.strip(EDGE_PUNCT)
+        if len(word) < 2 or not any(c.isalpha() for c in word) or any(c.isdigit() for c in word):
+            continue
+        if not_russian(word, known):
+            if word[0].isupper() and i > 0 and all(c.isalpha() and c.lower() in MODERN_LETTERS for c in word):
+                continue
+            out.append(word)
+    return list(dict.fromkeys(out))
+
+
+def hints_for(words, hints):
+    """The verse's meaning hints for copied words (same word, or the same first 4 letters)."""
+    keys = [form_key(w) for w in words]
+    out = []
+    for h in hints or []:
+        hk = form_key(h["form"])
+        if any(k and (k == hk or (len(k) >= 4 and len(hk) >= 4 and k[:4] == hk[:4])) for k in keys):
+            out.append(h)
+    return out
+
+
+def build_repair_prompt(text, translation, words, word_hints, instructions=INSTRUCTIONS):
+    parts = [instructions, f"Text: {text}", f"Your translation: {translation}",
+             "These words of your translation are not modern Russian (Old Church Slavonic copied or only half "
+             "translated): " + ", ".join(f"«{w}»" for w in words) + ". Write the translation again, all of it in "
+             "modern Russian: translate these words too, and keep what is already right."]
+    if word_hints:
+        parts.append("\n".join(["Meanings from the lexicon (it can be wrong):"] + [
+            f"- {h['form']} ({h['lemma']}, {UPOS_NAMES.get(h['upos'], h['upos'].lower())}): {h['meaning_ru']}"
+            for h in word_hints]))
+    parts.append('Answer with one JSON object: {"translation": "..."}')
+    return "\n\n".join(parts)
+
+
+def repair(client, text, translation, hints, known, temperature, sink, use_schema, instructions=INSTRUCTIONS,
+           rounds=REPAIR_ROUNDS):
+    """-> (final translation, words not Russian at first, words left, records). A rewrite is kept only if
+    fewer words remain; the first rewrite that does not help ends the loop."""
+    first = copied_words(translation, known)
+    best, left, records = translation, first, []
+    for rnd in range(1, rounds + 1):
+        if not left:
+            break
+        prompt = build_repair_prompt(text, best, left, hints_for(left, hints), instructions)
+        record = {"round": rnd, "words": left, "prompt": prompt}
+        sink.clear()
+        started = time.perf_counter()
+        try:
+            resp = client.generate(prompt, system_prompt=SYSTEM_PROMPT, temperature=temperature or 0.0,
+                                   max_tokens=1024, extra_params={"format": single_schema()} if use_schema else {})
+            new = parse_single(resp.text)
+        except rb.ModelUnavailable:
+            raise
+        except Exception as exc:
+            record.update(error=f"{type(exc).__name__}: {exc}", seconds=round(time.perf_counter() - started, 2), kept=False)
+            records.append(record)
+            break
+        new_left = copied_words(new, known)
+        record.update(output=new, words_left=new_left, seconds=round(time.perf_counter() - started, 2),
+                      kept=len(new_left) < len(left))
+        records.append(record)
+        if not record["kept"]:
+            break
+        best, left = new, new_left
+    return best, first, left, records
 
 
 def group_of(record):
@@ -392,6 +519,15 @@ def parse_args(argv):
     ap.add_argument("--lexicon", metavar="LEXICON_JSONL",
                     help="add the Russian meanings of an agent lexicon (agents/induce_meanings.py) as hints, "
                          "one verse per request")
+    ap.add_argument("--hint-min-agree", type=float, default=None, metavar="X",
+                    help="with --lexicon: leave out meanings that fewer than this share of their held-out "
+                         "training verses agreed with (e.g. 0.25)")
+    ap.add_argument("--hints-in", choices=["prompt", "repair"], default="prompt",
+                    help="with --lexicon and --repair: give the meanings in the first prompt (prompt), or only in the "
+                         "repair step, for the words that were not translated (repair)")
+    ap.add_argument("--repair", action="store_true",
+                    help="check each translation for words that are not modern Russian and ask the model to "
+                         "translate them (needs pip install pymorphy3; one verse per request)")
     ap.add_argument("--resume", metavar="RUN_ID")
     return ap.parse_args(argv)
 
@@ -428,6 +564,17 @@ def main(argv=None):
             if not load_meanings(lexicon):
                 print(f"{lexicon} has no Russian meanings (run agents/induce_meanings.py on it first).")
                 return 2
+        if args.hint_min_agree is not None and lexicon is None:
+            print("--hint-min-agree goes with --lexicon.")
+            return 2
+        if args.hints_in == "repair" and (lexicon is None or not args.repair):
+            print("--hints-in repair goes with --lexicon and --repair.")
+            return 2
+        if args.repair:
+            if (args.batch or (60 if is_api else 1)) != 1:
+                print("--repair checks each verse's translation on its own, so it works one verse per request: add --batch 1.")
+                return 2
+            _, checker = russian_dictionary()
         chosen = select(records, args.split, load_exclusions())
         if args.limit:
             chosen = rb.spread(chosen, args.limit)
@@ -452,7 +599,15 @@ def main(argv=None):
             config.update(task="translation OCS -> Russian (meaning hints from an agent lexicon)",
                           prompt_version=args.prompt + MEANINGS_SUFFIX, hints_header=MEANINGS_HEADER,
                           lexicon=str(lex.relative_to(REPO)) if lex.is_relative_to(REPO) else str(lex),
-                          lexicon_sha1=hashlib.sha1(lex.read_bytes()).hexdigest())
+                          lexicon_sha1=hashlib.sha1(lex.read_bytes()).hexdigest(), hint_min_agree=args.hint_min_agree)
+        if args.repair:
+            config.update(task=config["task"].replace(")", ", repair of words that are not Russian)"),
+                          prompt_version=config["prompt_version"] + "+repair",
+                          repair={"rounds": REPAIR_ROUNDS, "checker": checker})
+        if lexicon is not None:
+            config["hints_in"] = args.hints_in
+            if args.hints_in == "repair":
+                config["prompt_version"] = args.prompt + "+repair+meanings-in-repair"
         if not is_api:
             config["model_info"] = rb.ollama_info(config["host"], config["model"])
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -468,10 +623,16 @@ def main(argv=None):
         if not lex.exists() or hashlib.sha1(lex.read_bytes()).hexdigest() != config["lexicon_sha1"]:
             print(f"The lexicon {config['lexicon']} is missing or changed since this run started; start a new run.")
             return 2
-        meanings = load_meanings(lex)
+        meanings = load_meanings(lex, config.get("hint_min_agree"))
         counts = [len(meaning_hints(r["cu"], meanings)) for r in chosen]
         print(f"Meaning hints from {config['lexicon']}: {len(meanings)} word forms; {sum(1 for c in counts if c)} of "
               f"{len(chosen)} verses get at least one, {sum(counts) / max(1, len(chosen)):.1f} per verse on average.")
+    known = None
+    if config.get("repair"):
+        morph, checker = russian_dictionary()
+        if checker != config["repair"]["checker"]:
+            print(f"Note: this run started with {config['repair']['checker']}, now {checker}.")
+        known = morph.word_is_known
     sink = {}
     if config["backend_name"] == "gemini":
         rb.load_dotenv(REPO, REPO.parent)
@@ -498,25 +659,42 @@ def main(argv=None):
     print(f"{logger.run_id}: translation, {config['model']}, {shots}{thinking}, prompt {config['prompt_version']}, "
           f"{len(todo)} of {len(chosen)} {config['split']} verses to do.\n")
 
-    def save(r, translation, attempts_or_requests):
-        rb.append_jsonl(raw_path, {"id": record_id(r), "ok": translation is not None, "attempts": attempts_or_requests})
-        rb.append_jsonl(out_path, {"id": record_id(r), "verse_id": r["verse_id"], "source_manuscript": r["source_manuscript"],
-                                   "group": group_of(r), "cu": r["cu"], "ref": r["ru"], "hyp": translation or ""})
+    def save(r, translation, attempts_or_requests, repaired=None):
+        raw = {"id": record_id(r), "ok": translation is not None, "attempts": attempts_or_requests}
+        row = {"id": record_id(r), "verse_id": r["verse_id"], "source_manuscript": r["source_manuscript"],
+               "group": group_of(r), "cu": r["cu"], "ref": r["ru"], "hyp": translation or ""}
+        if repaired is not None:
+            first_hyp, first, left, records = repaired
+            raw["repair"] = records
+            row.update(hyp_first=first_hyp or "", not_russian_first=len(first), not_russian_left=len(left))
+        rb.append_jsonl(raw_path, raw)
+        rb.append_jsonl(out_path, row)
 
     started = time.perf_counter()
     try:
         if config["batch"] == 1:
             for i, r in enumerate(todo, 1):
+                hints = meaning_hints(r["cu"], meanings) if meanings else None
+                in_prompt = hints if config.get("hints_in", "prompt") == "prompt" else None
                 translation, attempts = translate_one(client, r["cu"], examples, config["temperature"], sink,
                                                       config["json_schema"], instructions, bool(config.get("think")),
-                                                      meaning_hints(r["cu"], meanings) if meanings else None)
+                                                      in_prompt)
                 if translation is None and rb.unanswered(["x"], {"x": attempts}):
                     raise rb.NoAnswer(f"no answer for {record_id(r)} after two tries ({attempts[-1]['error']})")
-                save(r, translation, attempts)
+                repaired, note = None, ""
+                if known is not None and translation:
+                    final, first, left, records = repair(client, r["cu"], translation, hints, known, config["temperature"],
+                                                         sink, config["json_schema"], instructions)
+                    repaired = (translation, first, left, records)
+                    if records:
+                        note = f"  [not Russian: {len(first)} -> {len(left)}]"
+                    attempts = attempts + [dict(x, step="repair") for x in records]
+                    translation = final
+                save(r, translation, attempts, repaired)
                 secs = sum(a.get("seconds", 0) for a in attempts)
                 counter = f"[{i}/{len(todo)}]"
                 shown = (translation or "(no usable answer: counts as empty)")[:70]
-                print(f"  {counter:>9} {r['verse_id']:<11} {secs:5.1f} s  {shown}", flush=True)
+                print(f"  {counter:>9} {r['verse_id']:<11} {secs:5.1f} s  {shown}{note}", flush=True)
         else:
             chunks = [todo[i:i + config["batch"]] for i in range(0, len(todo), config["batch"])]
             n_req = sum(1 for _ in req_path.open(encoding="utf-8")) if req_path.exists() else 0
@@ -558,9 +736,21 @@ def main(argv=None):
 
     rows = [json.loads(l) for l in out_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     scores = score(rows)
+    if any("not_russian_first" in r for r in rows):
+        rep = [r for r in rows if "not_russian_first" in r]
+        scores["repair"] = {"verses": len(rep),
+                            "with_words_not_russian_first": sum(1 for r in rep if r["not_russian_first"]),
+                            "rewritten": sum(1 for r in rep if r["hyp"] != r["hyp_first"]),
+                            "words_not_russian_per_verse_first": round(sum(r["not_russian_first"] for r in rep) / len(rep), 2),
+                            "words_not_russian_per_verse_left": round(sum(r["not_russian_left"] for r in rep) / len(rep), 2)}
     scores["run"] = {"run_id": logger.run_id, "seconds_this_session": round(time.perf_counter() - started, 1)}
     (run_dir / "scores.json").write_text(json.dumps(scores, ensure_ascii=False, indent=2), encoding="utf-8")
     text = report(scores)
+    if "repair" in scores:
+        s = scores["repair"]
+        text += (f"\nRepair: {s['with_words_not_russian_first']} of {s['verses']} first translations had words that are not "
+                 f"modern Russian; {s['rewritten']} rewritten. Such words per verse: "
+                 f"{s['words_not_russian_per_verse_first']} -> {s['words_not_russian_per_verse_left']}.")
     (run_dir / "report.txt").write_text(text + "\n", encoding="utf-8")
     print("\n" + text)
     elapsed = time.perf_counter() - started
