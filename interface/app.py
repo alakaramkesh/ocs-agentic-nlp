@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import sqlite3
 from pathlib import Path
@@ -9,14 +10,19 @@ import streamlit as st
 
 RESULTS_ROOT = Path("results")
 DEFAULT_DB_PATH = Path("data/artefacts.db")
+SCORE_MODULE_PATH = Path("evaluation/score.py")
 TRACKED_ARTIFACTS = [
     "predictions.jsonl",
+    "lexicon_predictions.jsonl",
     "lexicon.jsonl",
     "endings.jsonl",
+    "meanings.jsonl",
     "steps.jsonl",
     "translations.jsonl",
     "config.json",
     "scores.json",
+    "lexicon_scores.json",
+    "meaning_scores.json",
 ]
 
 
@@ -75,10 +81,7 @@ def _inspect_run_files(run_dir: Path) -> dict[str, Any]:
         except OSError:
             empty_files.append(fname)
 
-    tracked_status = {
-        name: (name in non_empty, name in empty_files)
-        for name in TRACKED_ARTIFACTS
-    }
+    tracked_status = {name: (name in non_empty, name in empty_files) for name in TRACKED_ARTIFACTS}
     extra_files = [name for name in present_files if name not in TRACKED_ARTIFACTS]
     return {
         "all_files": present_files,
@@ -111,13 +114,26 @@ def _render_run_files_banner(run_dir: Path) -> None:
             st.caption("Other files in folder: " + ", ".join(f"`{f}`" for f in info["extra_files"]))
 
 
-# Extract a concise meaning or gloss string from candidate token/entry fields.
-def _extract_meaning(item_dict: dict[str, Any]) -> str:
-    for key in ("meaning_en", "meaning_ru", "meaning", "gloss", "translation"):
-        val = item_dict.get(key)
-        if val is not None and str(val).strip():
-            return str(val).strip()
-    return ""
+# Optionally load UD gold/forms via evaluation/score.py:load_gold without failing if unavailable.
+@st.cache_data(show_spinner=False)
+def _try_load_ud_gold(split: str) -> tuple[dict[str, Any], str | None]:
+    if not split or not SCORE_MODULE_PATH.exists():
+        return {}, None
+    try:
+        spec = importlib.util.spec_from_file_location("ocs_score_module", SCORE_MODULE_PATH)
+        if spec is None or spec.loader is None:
+            return {}, "Could not load evaluation/score.py spec."
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        load_gold = getattr(module, "load_gold", None)
+        if not callable(load_gold):
+            return {}, "load_gold() not found in evaluation/score.py."
+        gold_map = load_gold(split)
+        if isinstance(gold_map, dict):
+            return gold_map, None
+        return {}, "load_gold() did not return a dict."
+    except Exception as exc:
+        return {}, f"UD gold join skipped: {exc}"
 
 
 # Load endings rows from endings.jsonl or extract nested endings from lexicon entries.
@@ -147,25 +163,49 @@ def _query_sqlite_table(db_path: Path, table_name: str) -> list[dict[str, Any]]:
         return []
 
 
-# Render word-by-word sentence analysis from predictions.jsonl.
-def _render_sentence_page(run_dir: Path) -> None:
-    st.subheader("Word-by-Word Sentence Analysis (`predictions.jsonl`)")
-    rows = _load_jsonl(run_dir / "predictions.jsonl")
+# Render word-by-word sentence analysis from predictions.jsonl or lexicon_predictions.jsonl.
+def _render_sentence_page(run_dir: Path, cfg: dict[str, Any]) -> None:
+    pred_file = run_dir / "predictions.jsonl"
+    source_name = "predictions.jsonl"
+    if not pred_file.exists() and (run_dir / "lexicon_predictions.jsonl").exists():
+        pred_file = run_dir / "lexicon_predictions.jsonl"
+        source_name = "lexicon_predictions.jsonl"
+
+    st.subheader(f"Word-by-Word Sentence Analysis (`{source_name}`)")
+    rows = _load_jsonl(pred_file)
     if not rows:
-        st.info(f"No `predictions.jsonl` records found in `{run_dir}`.")
+        st.info(f"No `predictions.jsonl` or `lexicon_predictions.jsonl` records found in `{run_dir}`.")
         return
+
+    failed_count = sum(1 for r in rows if bool(r.get("failed")))
+    if failed_count:
+        st.warning(f"{failed_count} of {len(rows)} sentences marked `failed: true` (no `words` output).")
+
+    split = str(cfg.get("split") or "")
+    join_gold = False
+    gold_map: dict[str, Any] = {}
+    if split:
+        join_gold = st.checkbox(f"Join UD forms & gold from `evaluation/score.py` (split: `{split}`)", value=False)
+        if join_gold:
+            gold_map, gold_err = _try_load_ud_gold(split)
+            if gold_err:
+                st.caption(gold_err)
+                gold_map = {}
 
     sentence_labels: list[str] = []
     for idx, row in enumerate(rows):
-        sid = row.get("sent_id") or row.get("id") or f"sent_{idx}"
+        sid = str(row.get("sent_id") or row.get("id") or f"sent_{idx}")
+        if row.get("failed"):
+            sentence_labels.append(f"{sid} — [FAILED]")
+            continue
         words_list = row.get("words") if isinstance(row.get("words"), list) else []
         preview = " ".join(
-            str(w.get("form") or w.get("token") or w.get("word") or "")
+            str(w.get("lemma") or w.get("form") or "")
             for w in words_list
             if isinstance(w, dict)
         ).strip()
         snippet = preview[:70] + ("..." if len(preview) > 70 else "")
-        sentence_labels.append(f"{sid} — {snippet}" if snippet else str(sid))
+        sentence_labels.append(f"{sid} — {snippet}" if snippet else sid)
 
     selected_idx = st.selectbox(
         "Select a sentence",
@@ -173,52 +213,66 @@ def _render_sentence_page(run_dir: Path) -> None:
         format_func=lambda i: sentence_labels[i],
     )
     record = rows[selected_idx]
+    sid = str(record.get("sent_id") or record.get("id") or "")
+
+    if record.get("failed"):
+        st.error("Model produced no answer for this sentence (`failed: true`).")
+        st.json(record)
+        return
 
     words_list = record.get("words") if isinstance(record.get("words"), list) else []
+    gold_words: list[dict[str, Any]] = []
+    if join_gold and sid in gold_map and isinstance(gold_map[sid], dict):
+        gw = gold_map[sid].get("words")
+        if isinstance(gw, list):
+            gold_words = [g for g in gw if isinstance(g, dict)]
+
     if words_list:
+        total = max(len(words_list), len(gold_words))
         table_rows: list[dict[str, Any]] = []
-        for word_idx, item in enumerate(words_list, start=1):
-            if isinstance(item, dict):
-                table_rows.append(
-                    {
-                        "word_#": word_idx,
-                        "form": item.get("form") or item.get("token") or item.get("word") or "",
-                        "lemma": item.get("lemma", ""),
-                        "upos": item.get("upos", ""),
-                        "feats": item.get("feats", ""),
-                        "meaning_en": item.get("meaning_en", ""),
-                        "meaning_ru": item.get("meaning_ru", ""),
-                    }
-                )
-            else:
-                table_rows.append({"word_#": word_idx, "form": str(item)})
+        for word_idx in range(total):
+            pred_item = words_list[word_idx] if word_idx < len(words_list) and isinstance(words_list[word_idx], dict) else {}
+            gold_item = gold_words[word_idx] if word_idx < len(gold_words) else {}
+
+            row_out: dict[str, Any] = {"word_#": word_idx + 1}
+            if join_gold:
+                row_out["gold_form"] = gold_item.get("form", "")
+            row_out["lemma"] = pred_item.get("lemma", "")
+            row_out["upos"] = pred_item.get("upos", "")
+            row_out["feats"] = pred_item.get("feats", "")
+            if join_gold:
+                row_out["gold_lemma"] = gold_item.get("lemma", "")
+                row_out["gold_upos"] = gold_item.get("upos", "")
+                row_out["gold_feats"] = gold_item.get("feats", "")
+            table_rows.append(row_out)
         st.dataframe(table_rows, use_container_width=True)
     else:
         st.info("No `words` list found in this record; showing raw JSON.")
         st.json(record)
 
 
-# Render lexicon and endings tables with search and supporting evidence inspection.
+# Render lexicon, endings, and optional meanings.jsonl with search and evidence inspection.
 def _render_lexicon_and_endings_page(run_dir: Path) -> None:
-    st.subheader("Lexicon, Endings & Evidence")
+    st.subheader("Lexicon, Endings & Meanings")
     lex_rows = _load_jsonl(run_dir / "lexicon.jsonl")
     if not lex_rows and DEFAULT_DB_PATH.exists():
         lex_rows = _query_sqlite_table(DEFAULT_DB_PATH, "lexicon")
 
-    tab_lex, tab_end = st.tabs(["Lexicon (`lexicon.jsonl`)", "Endings & Evidence"])
+    meanings_rows = _load_jsonl(run_dir / "meanings.jsonl")
+    tab_lex, tab_end, tab_mean = st.tabs(
+        ["Lexicon (`lexicon.jsonl`)", "Endings & Evidence", "Meanings (`meanings.jsonl`)"]
+    )
 
     with tab_lex:
         if not lex_rows:
             st.info(f"No `lexicon.jsonl` records found in `{run_dir}`.")
         else:
             search_text = st.text_input("Search lemma, form, meaning, or evidence", value="").strip().lower()
-
-            filtered_lex: list[dict[str, Any]] = [
+            filtered_lex = [
                 entry
                 for entry in lex_rows
                 if not search_text or search_text in json.dumps(entry, ensure_ascii=False).lower()
             ]
-
             st.caption(f"Showing {len(filtered_lex)} of {len(lex_rows)} lexicon entries.")
             table_data: list[dict[str, Any]] = []
             for entry in filtered_lex:
@@ -226,7 +280,7 @@ def _render_lexicon_and_endings_page(run_dir: Path) -> None:
                 forms = entry.get("attested_forms") or entry.get("forms") or []
                 table_data.append(
                     {
-                        "lemma_id": entry.get("lemma_id") or entry.get("id") or "",
+                        "lemma_id": entry.get("lemma_id", ""),
                         "lemma": entry.get("lemma", ""),
                         "upos": entry.get("upos", ""),
                         "feats": entry.get("feats", ""),
@@ -244,7 +298,7 @@ def _render_lexicon_and_endings_page(run_dir: Path) -> None:
             st.dataframe(table_data, use_container_width=True)
 
             if filtered_lex:
-                st.markdown("**Inspect Full Entry & Evidence**")
+                st.markdown("**Inspect Full Entry & `form_analyses`**")
                 labels = [
                     f"{i + 1}. {r.get('lemma', '')} ({r.get('upos', '')})"
                     for i, r in enumerate(filtered_lex)
@@ -273,32 +327,38 @@ def _render_lexicon_and_endings_page(run_dir: Path) -> None:
             st.caption(f"Showing {len(filtered_end)} of {len(endings_rows)} ending records.")
             st.dataframe(filtered_end, use_container_width=True)
 
+    with tab_mean:
+        if not meanings_rows:
+            st.info(f"No `meanings.jsonl` records found in `{run_dir}`.")
+        else:
+            q = st.text_input("Filter meanings", value="").strip().lower()
+            filtered_m = [m for m in meanings_rows if not q or q in json.dumps(m, ensure_ascii=False).lower()]
+            st.caption(f"Showing {len(filtered_m)} of {len(meanings_rows)} meaning records.")
+            st.dataframe(filtered_m, use_container_width=True)
 
-# Render agent steps (group, decision, lemma, attempts, note, etc.) and tool call traces.
-def _render_steps_and_tools_page(run_dir: Path) -> None:
+
+# Render agent steps (schema varies by task/agent_version; decision is always shown).
+def _render_steps_and_tools_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     st.subheader("Agent Steps & Tool Calls (`steps.jsonl`)")
     step_rows = _load_jsonl(run_dir / "steps.jsonl")
     if not step_rows:
         st.info(f"No `steps.jsonl` records found in `{run_dir}`.")
         return
 
-    groups = sorted({str(r.get("group")) for r in step_rows if r.get("group") is not None})
-    decisions = sorted({str(r.get("decision")) for r in step_rows if r.get("decision") is not None})
+    task_info = " / ".join(str(x) for x in (cfg.get("task"), cfg.get("agent_version")) if x)
+    if task_info:
+        st.caption(f"Run task / agent_version: `{task_info}`")
 
-    c1, c2, c3 = st.columns(3)
+    decisions = sorted({str(r.get("decision")) for r in step_rows if r.get("decision") is not None})
+    c1, c2 = st.columns(2)
     with c1:
-        selected_groups = st.multiselect("Filter by `group`", options=groups, default=groups)
-    with c2:
         selected_decisions = st.multiselect("Filter by `decision`", options=decisions, default=decisions)
-    with c3:
-        keyword = st.text_input("Search seed, lemma, note, or decision", value="").strip().lower()
+    with c2:
+        keyword = st.text_input("Search lemma, lemma_id, seed, mode, or note", value="").strip().lower()
 
     matched_steps: list[tuple[int, dict[str, Any]]] = []
     for idx, step in enumerate(step_rows, start=1):
-        g_val = str(step.get("group", ""))
         d_val = str(step.get("decision", ""))
-        if groups and selected_groups and g_val not in selected_groups:
-            continue
         if decisions and selected_decisions and d_val not in selected_decisions:
             continue
         if keyword and keyword not in json.dumps(step, ensure_ascii=False).lower():
@@ -308,21 +368,30 @@ def _render_steps_and_tools_page(run_dir: Path) -> None:
     st.caption(f"Showing {len(matched_steps)} of {len(step_rows)} steps.")
 
     for step_num, step in matched_steps:
-        seed_label = step.get("seed", "—")
-        group_label = step.get("group", "—")
-        decision_label = step.get("decision", "—")
-        header = f"Step {step_num} | seed: `{seed_label}` | group: `{group_label}` | decision: `{decision_label}`"
-        with st.expander(header, expanded=False):
+        parts = [f"Step {step_num}", f"decision: `{step.get('decision', '—')}`"]
+        for key in ("lemma_id", "lemma", "seed", "mode", "group"):
+            if step.get(key) is not None and step.get(key) != "":
+                parts.append(f"{key}: `{step.get(key)}`")
+        with st.expander(" | ".join(parts), expanded=False):
             st.json(step)
 
 
 # Render sentence translations side by side (id, verse_id, source_manuscript, group, cu, ref, hyp).
-def _render_translations_page(run_dir: Path) -> None:
+def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     st.subheader("Translations (`translations.jsonl`)")
     trans_rows = _load_jsonl(run_dir / "translations.jsonl")
     if not trans_rows:
         st.info(f"No `translations.jsonl` records found in `{run_dir}`.")
         return
+
+    prompt_ver = cfg.get("prompt_version")
+    has_lex = cfg.get("lexicon")
+    if prompt_ver or has_lex is not None:
+        st.caption(f"Config hints — `prompt_version`: `{prompt_ver}`, `lexicon`: `{has_lex}`")
+
+    empty_hyp_count = sum(1 for r in trans_rows if not str(r.get("hyp") or "").strip())
+    if empty_hyp_count:
+        st.warning(f"{empty_hyp_count} of {len(trans_rows)} rows have empty `hyp`.")
 
     filter_query = st.text_input("Filter by id, verse_id, manuscript, cu, ref, or hyp", value="").strip().lower()
     formatted_rows: list[dict[str, Any]] = []
@@ -332,7 +401,7 @@ def _render_translations_page(run_dir: Path) -> None:
             continue
         formatted_rows.append(
             {
-                "id": row.get("id") or row.get("sent_id") or f"row_{idx}",
+                "id": row.get("id", f"row_{idx}"),
                 "verse_id": row.get("verse_id", ""),
                 "source_manuscript": row.get("source_manuscript", ""),
                 "group": row.get("group", ""),
@@ -344,6 +413,7 @@ def _render_translations_page(run_dir: Path) -> None:
 
     st.caption(f"Showing {len(formatted_rows)} of {len(trans_rows)} translations.")
     st.dataframe(formatted_rows, use_container_width=True)
+
     if formatted_rows:
         st.markdown("**Inspect Full Translation Row**")
         row_labels = [
@@ -365,7 +435,30 @@ def _render_translations_page(run_dir: Path) -> None:
             st.write(chosen.get("ref", ""))
         with c3:
             st.markdown("**`hyp` (Hypothesis)**")
-            st.write(chosen.get("hyp", ""))
+            st.write(chosen.get("hyp", "") or "*empty*")
+
+
+# Render optional reports and comparison JSON files if present in the run directory.
+def _render_extra_reports(run_dir: Path) -> None:
+    report_path = run_dir / "report.txt"
+    compare_files = sorted(run_dir.glob("compare_*.json"))
+    score_extras = [
+        name for name in ("lexicon_scores.json", "meaning_scores.json")
+        if (run_dir / name).exists() and (run_dir / name).stat().st_size > 0
+    ]
+    if not report_path.exists() and not compare_files and not score_extras:
+        return
+
+    with st.expander("Reports, Score Files & Comparisons", expanded=False):
+        for name in score_extras:
+            st.markdown(f"**`{name}`**")
+            st.json(_load_json(run_dir / name))
+        for cmp_path in compare_files:
+            st.markdown(f"**`{cmp_path.name}`**")
+            st.json(_load_json(cmp_path))
+        if report_path.exists() and report_path.stat().st_size > 0:
+            st.markdown("**`report.txt`**")
+            st.text(report_path.read_text(encoding="utf-8", errors="replace"))
 
 
 # Main Streamlit application entrypoint reading saved run files without running models.
@@ -404,22 +497,23 @@ def main() -> None:
             "View",
             options=[
                 "Sentence Analysis",
-                "Lexicon, Endings & Evidence",
+                "Lexicon, Endings & Meanings",
                 "Agent Steps & Tool Calls",
                 "Translations",
             ],
         )
 
     _render_run_files_banner(run_dir)
+    _render_extra_reports(run_dir)
 
     if page == "Sentence Analysis":
-        _render_sentence_page(run_dir)
-    elif page == "Lexicon, Endings & Evidence":
+        _render_sentence_page(run_dir, cfg)
+    elif page == "Lexicon, Endings & Meanings":
         _render_lexicon_and_endings_page(run_dir)
     elif page == "Agent Steps & Tool Calls":
-        _render_steps_and_tools_page(run_dir)
+        _render_steps_and_tools_page(run_dir, cfg)
     elif page == "Translations":
-        _render_translations_page(run_dir)
+        _render_translations_page(run_dir, cfg)
 
 
 if __name__ == "__main__":
