@@ -11,6 +11,7 @@ import streamlit as st
 RESULTS_ROOT = Path("results")
 DEFAULT_DB_PATH = Path("data/artefacts.db")
 SCORE_MODULE_PATH = Path("evaluation/score.py")
+UD_RAW_DIR = Path("data/raw/ud")
 TRACKED_ARTIFACTS = [
     "predictions.jsonl",
     "lexicon_predictions.jsonl",
@@ -119,6 +120,9 @@ def _render_run_files_banner(run_dir: Path) -> None:
 def _try_load_ud_gold(split: str) -> tuple[dict[str, Any], str | None]:
     if not split or not SCORE_MODULE_PATH.exists():
         return {}, None
+    ud_path = UD_RAW_DIR / f"cu_proiel-ud-{split}.conllu"
+    if not ud_path.exists():
+        return {}, f"UD file not found (`{ud_path}`). Run `python data/download_ud.py` first."
     try:
         spec = importlib.util.spec_from_file_location("ocs_score_module", SCORE_MODULE_PATH)
         if spec is None or spec.loader is None:
@@ -128,7 +132,7 @@ def _try_load_ud_gold(split: str) -> tuple[dict[str, Any], str | None]:
         load_gold = getattr(module, "load_gold", None)
         if not callable(load_gold):
             return {}, "load_gold() not found in evaluation/score.py."
-        gold_map = load_gold(split)
+        gold_map = load_gold(ud_path)
         if isinstance(gold_map, dict):
             return gold_map, None
         return {}, "load_gold() did not return a dict."
@@ -167,7 +171,7 @@ def _render_interpretation_guide(view_key: str) -> None:
     guides = {
         "sentence_analysis": (
             "- **`word_#`, `lemma`, `upos`, `feats`:** Token-level order, predicted lemma, Universal POS tag, and morphological features for the selected sentence.\n"
-            "- **UD / gold join:** Toggle *Join UD forms & gold* when available to compare predictions against reference annotations.\n"
+            "- **UD / gold join:** Toggle *Join UD forms & gold* when available to compare predictions against reference annotations (and preview real word forms in the dropdown).\n"
             "- **Missing columns:** Runs only expose fields present in their `predictions.jsonl` / `lexicon_predictions.jsonl` artifacts."
         ),
         "lexicon_endings_meanings": (
@@ -182,8 +186,8 @@ def _render_interpretation_guide(view_key: str) -> None:
         ),
         "translations": (
             "- **Columns (`id`, `verse_id`, `source_manuscript`, `group`, `cu`, `ref`, `hyp`):** Identify the verse/witness, condition grouping, Church Slavonic source (`cu`), and reference/model outputs when present.\n"
-            "- **Config hints:** Confirm `prompt_version` and `lexicon` settings before comparing two runs side by side.\n"
-            "- **Partial schemas:** Translation-only runs may omit morphological or agent-step files."
+            "- **Repair step:** Runs that include `hyp_first`, `not_russian_first`, and `not_russian_left` display the initial draft alongside the post-repair output.\n"
+            "- **Config hints:** Confirm `prompt_version` and `lexicon` settings before comparing two runs side by side."
         ),
     }
     body = guides.get(view_key)
@@ -229,12 +233,18 @@ def _render_sentence_page(run_dir: Path, cfg: dict[str, Any]) -> None:
         if row.get("failed"):
             sentence_labels.append(f"{sid} — [FAILED]")
             continue
-        words_list = row.get("words") if isinstance(row.get("words"), list) else []
-        preview = " ".join(
-            str(w.get("lemma") or w.get("form") or "")
-            for w in words_list
-            if isinstance(w, dict)
-        ).strip()
+        preview = ""
+        if join_gold and sid in gold_map and isinstance(gold_map[sid], dict):
+            gw = gold_map[sid].get("words")
+            if isinstance(gw, list):
+                preview = " ".join(str(g.get("form") or "") for g in gw if isinstance(g, dict)).strip()
+        if not preview:
+            words_list = row.get("words") if isinstance(row.get("words"), list) else []
+            preview = " ".join(
+                str(w.get("lemma") or w.get("form") or "")
+                for w in words_list
+                if isinstance(w, dict)
+            ).strip()
         snippet = preview[:70] + ("..." if len(preview) > 70 else "")
         sentence_labels.append(f"{sid} — {snippet}" if snippet else sid)
 
@@ -430,7 +440,7 @@ def _render_steps_and_tools_page(run_dir: Path, cfg: dict[str, Any]) -> None:
             st.json(step)
 
 
-# Render sentence translations side by side (id, verse_id, source_manuscript, group, cu, ref, hyp).
+# Render sentence translations side by side (including repair fields when present).
 def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     st.subheader("Translations (`translations.jsonl`)")
     _render_interpretation_guide("translations")
@@ -444,6 +454,11 @@ def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     if prompt_ver or has_lex is not None:
         st.caption(f"Config hints — `prompt_version`: `{prompt_ver}`, `lexicon`: `{has_lex}`")
 
+    has_repair = any(
+        any(k in r for k in ("hyp_first", "not_russian_first", "not_russian_left"))
+        for r in trans_rows
+    )
+
     empty_hyp_count = sum(1 for r in trans_rows if not str(r.get("hyp") or "").strip())
     if empty_hyp_count:
         st.warning(f"{empty_hyp_count} of {len(trans_rows)} rows have empty `hyp`.")
@@ -454,17 +469,20 @@ def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
     for idx, row in enumerate(trans_rows):
         if filter_query and filter_query not in json.dumps(row, ensure_ascii=False).lower():
             continue
-        formatted_rows.append(
-            {
-                "id": row.get("id", f"row_{idx}"),
-                "verse_id": row.get("verse_id", ""),
-                "source_manuscript": row.get("source_manuscript", ""),
-                "group": row.get("group", ""),
-                "cu": row.get("cu", ""),
-                "ref": row.get("ref", ""),
-                "hyp": row.get("hyp", ""),
-            }
-        )
+        item: dict[str, Any] = {
+            "id": row.get("id", f"row_{idx}"),
+            "verse_id": row.get("verse_id", ""),
+            "source_manuscript": row.get("source_manuscript", ""),
+            "group": row.get("group", ""),
+            "cu": row.get("cu", ""),
+            "ref": row.get("ref", ""),
+        }
+        if has_repair:
+            item["hyp_first"] = row.get("hyp_first", "")
+            item["not_russian_first"] = row.get("not_russian_first", "")
+            item["not_russian_left"] = row.get("not_russian_left", "")
+        item["hyp"] = row.get("hyp", "")
+        formatted_rows.append(item)
 
     st.caption(f"Showing {len(formatted_rows)} of {len(trans_rows)} translations.")
     st.dataframe(formatted_rows, use_container_width=True)
@@ -481,16 +499,35 @@ def _render_translations_page(run_dir: Path, cfg: dict[str, Any]) -> None:
             format_func=lambda idx: row_labels[idx],
         )
         chosen = formatted_rows[selected_row_idx]
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.markdown("**`cu` (Source)**")
-            st.write(chosen.get("cu", ""))
-        with c2:
-            st.markdown("**`ref` (Reference)**")
-            st.write(chosen.get("ref", ""))
-        with c3:
-            st.markdown("**`hyp` (Hypothesis)**")
-            st.write(chosen.get("hyp", "") or "*empty*")
+        if has_repair:
+            c1, c2, c3, c4 = st.columns(4)
+            with c1:
+                st.markdown("**`cu` (Source)**")
+                st.write(chosen.get("cu", ""))
+            with c2:
+                st.markdown("**`ref` (Reference)**")
+                st.write(chosen.get("ref", ""))
+            with c3:
+                st.markdown("**`hyp_first` (Before repair)**")
+                st.write(chosen.get("hyp_first", "") or "*empty*")
+                if chosen.get("not_russian_first") != "":
+                    st.caption(f"not_russian_first: `{chosen.get('not_russian_first')}`")
+            with c4:
+                st.markdown("**`hyp` (After repair)**")
+                st.write(chosen.get("hyp", "") or "*empty*")
+                if chosen.get("not_russian_left") != "":
+                    st.caption(f"not_russian_left: `{chosen.get('not_russian_left')}`")
+        else:
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                st.markdown("**`cu` (Source)**")
+                st.write(chosen.get("cu", ""))
+            with c2:
+                st.markdown("**`ref` (Reference)**")
+                st.write(chosen.get("ref", ""))
+            with c3:
+                st.markdown("**`hyp` (Hypothesis)**")
+                st.write(chosen.get("hyp", "") or "*empty*")
 
 
 # Render optional reports and comparison JSON files if present in the run directory.
@@ -552,12 +589,30 @@ def main() -> None:
                 st.caption("No `config.json` data in this run.")
 
         scores = _load_json(run_dir / "scores.json")
-        scores_status = "present" if scores else "empty/missing"
-        with st.expander(f"Scores Summary (`scores.json`) — {scores_status}", expanded=False):
+        fallback_scores = {}
+        if not scores:
+            for alt_name in ("lexicon_scores.json", "meaning_scores.json"):
+                alt_data = _load_json(run_dir / alt_name)
+                if alt_data:
+                    fallback_scores[alt_name] = alt_data
+
+        if scores:
+            scores_label = "Scores Summary (`scores.json`) — present"
+        elif fallback_scores:
+            names = ", ".join(fallback_scores.keys())
+            scores_label = f"Scores Summary ({names}) — present"
+        else:
+            scores_label = "Scores Summary (`scores.json`) — empty/missing"
+
+        with st.expander(scores_label, expanded=False):
             if scores:
                 st.json(scores)
+            elif fallback_scores:
+                for alt_name, alt_data in fallback_scores.items():
+                    st.markdown(f"**`{alt_name}`**")
+                    st.json(alt_data)
             else:
-                st.caption("No `scores.json` data in this run.")
+                st.caption("No `scores.json`, `lexicon_scores.json`, or `meaning_scores.json` data in this run.")
 
         page = st.radio(
             "View",
