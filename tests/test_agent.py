@@ -245,3 +245,22 @@ class Hints(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExportEndings(unittest.TestCase):
+    """agents/export_endings.py: the store's ending patterns as endings.jsonl, the store unchanged."""
+
+    def test_export(self):
+        import hashlib
+        from agents import export_endings
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            store = ArtefactStore(run_dir / "lexicon.db")
+            store.upsert_ending(ending="е|етъ|", upos="VERB", lemma_class="like рещи", feats="",
+                                examples=["рече", "речетъ"], evidence_ids=["stems:4"], confidence=0.9)
+            store.close()
+            before = hashlib.sha1((run_dir / "lexicon.db").read_bytes()).hexdigest()
+            self.assertEqual(export_endings.export(run_dir), 1)
+            row = json.loads((run_dir / "endings.jsonl").read_text(encoding="utf-8"))
+            self.assertEqual((row["endings"], row["other_stems"], row["examples"]), (["е", "етъ", ""], 4, ["рече", "речетъ"]))
+            self.assertEqual(hashlib.sha1((run_dir / "lexicon.db").read_bytes()).hexdigest(), before)

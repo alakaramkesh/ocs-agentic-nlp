@@ -182,6 +182,11 @@ class WholeRun(unittest.TestCase):
 
 
 class Scoring(unittest.TestCase):
+    def test_test_split_needs_confirmation(self):
+        from agents import score_lexicon
+        self.assertEqual(sm.main(["run-x", "--split", "test"]), 2)
+        self.assertEqual(score_lexicon.main(["run-x", "--split", "test"]), 2)
+
     def test_paired_difference(self):
         a = {"1": {"agree": 2, "verses": 2}, "2": {"agree": 1, "verses": 2}}
         b = {"1": {"agree": 1, "verses": 2}, "2": {"agree": 1, "verses": 2}, "3": {"agree": 0, "verses": 1}}

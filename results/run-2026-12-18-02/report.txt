@@ -1,0 +1,10 @@
+                verses    chrF    BLEU  copy chrF  untranslated  near-verbatim  empty
+overall            653    56.7    29.2       17.7          1.5%           1.1%      0
+gospels            424    60.9    32.1       18.4          0.0%           1.7%      0
+psalms             229    47.7    22.1       16.1          4.4%           0.0%      0
+
+copy chrF     = the floor: the score of the Old Church Slavonic text copied unchanged
+untranslated  = translations closer to the Old Church Slavonic text than to the Russian reference
+near-verbatim = sentence chrF of 90 or more against the Synodal text (a sign of a memorized Bible translation)
+chrF: nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0
+BLEU: nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0

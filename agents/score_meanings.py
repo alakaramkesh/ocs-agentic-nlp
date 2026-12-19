@@ -7,6 +7,7 @@ meaning, and a short stem can match by chance; Lucy's audit is the check by hand
 
     python -m agents.score_meanings run-2026-12-17-02
     python -m agents.score_meanings run-2026-12-17-02 --compare run-2026-12-17-03     # paired difference, same words
+    python -m agents.score_meanings run-2026-12-17-03 --split test --confirm-test      # the final test run
 
 Prints and writes results/<run>/meaning_scores.json:
   per word  (main score)  the average, over words, of the share of their dev verses that agree
@@ -77,8 +78,13 @@ def main(argv=None):
     ap.add_argument("run_id", help="an agent run with meanings, or a path to a lexicon.jsonl")
     ap.add_argument("--compare", metavar="RUN_ID", help="another run, for a paired difference on shared words")
     ap.add_argument("--parallel", default=str(im.PARALLEL))
+    ap.add_argument("--split", choices=["dev", "test"], default="dev")
+    ap.add_argument("--confirm-test", action="store_true", help="needed with --split test (used once, at the end)")
     args = ap.parse_args(argv)
-    index = im.VerseIndex(im.load_verses(args.parallel, "dev"))
+    if args.split == "test" and not args.confirm_test:
+        print("The test verses are used once, for the final run. If that is what you are doing, add --confirm-test.")
+        return 2
+    index = im.VerseIndex(im.load_verses(args.parallel, args.split))
     runs = [args.run_id] + ([args.compare] if args.compare else [])
     scored = {}
     for run in runs:
@@ -90,14 +96,14 @@ def main(argv=None):
         scored[run] = (entries, score_words(entries, index))
     entries, words = scored[args.run_id]
     content = [e for e in entries if e.get("upos") in im.CONTENT_UPOS]
-    result = {"run": args.run_id, "dev_verses": len(index.verses), "content_words": len(content),
+    result = {"run": args.run_id, "split": args.split, "dev_verses": len(index.verses), "content_words": len(content),
               "with_meaning": sum(1 for e in content if im.meaning_stems(e.get("meaning_ru") or "")),
               **summary(words), "words": words}
     s = result["all"]
     print(f"{args.run_id}: {result['with_meaning']} of {result['content_words']} content words have a meaning; "
-          f"{s['words']} of them occur in the {result['dev_verses']} dev verses.")
+          f"{s['words']} of them occur in the {result['dev_verses']} {args.split} verses.")
     if s["words"]:
-        print(f"Dev verses whose Russian translation uses the meaning: {s['per_word']}% per word "
+        print(f"{args.split.capitalize()} verses whose Russian translation uses the meaning: {s['per_word']}% per word "
               f"(main score), {s['per_verse']}% per verse ({s['verses']} verse occurrences).")
         for upos, b in result["by_upos"].items():
             print(f"  {upos:<6} {b['words']:>4} words   {b['per_word']:>5}% per word   {b['per_verse']:>5}% per verse")
@@ -109,8 +115,9 @@ def main(argv=None):
                   f"{p['difference']:+} points per word (95% CI {p['ci95'][0]:+} to {p['ci95'][1]:+}).")
     out_dir = lexicon_path(args.run_id).parent
     if out_dir.is_dir():
-        (out_dir / "meaning_scores.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"\nSaved in {out_dir / 'meaning_scores.json'}")
+        name = "meaning_scores.json" if args.split == "dev" else f"meaning_scores_{args.split}.json"
+        (out_dir / name).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"\nSaved in {out_dir / name}")
     return 0
 
 
