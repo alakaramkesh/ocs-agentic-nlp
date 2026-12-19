@@ -23,6 +23,7 @@ Common setup for the runs below: `qwen3:8b` (Q4_K_M, digest `500a1f067a9f`) on O
 | 12 | 2026-12-16 | run-2026-12-16-05 | Qwen few-shot + Lucy's seed + agent v1 lexicon as hints (v1+seed+lexicon) | 54.4 | 53.7 | 76.1 | 37.1 | 27.1 |
 | 13 | 2026-12-17 | run-2026-12-17-01 | Agent v2 (lemma check and repair over v1) lexicon alone (words not in the lexicon are copied) | 50.9 | 49.4 | 62.2 | 32.6 | — |
 | 14 | 2026-12-17 | run-2026-12-17-05 | Qwen few-shot + Lucy's seed + agent v2 lexicon as hints (v1+seed+lexicon) | 55.7 | 55.0 | 75.9 | 37.0 | 30.2 |
+| 16 | 2026-12-18 | run-2026-12-18-11 | Qwen few-shot + Lucy's seed + agent v2 lexicon, **lemmas only** (v1+seed+lexicon-lemma) | **56.1** | **55.5** | 77.3 | 39.8 | 27.6 |
 
 ## Entries
 
@@ -133,6 +134,15 @@ A "copy the word" answer scored on the dev sample. Any real model should beat it
 - **Endings (193):** pattern right 48, partly 35, wrong 110; main error mixed lemmas and POS (76). Confidence does not separate them (right: 32 of 116 at 0.8 or more, 16 of 77 below 0.5).
 - **And v2:** of the 58 audited entries with a wrong lemma, v2 changed 7 and fixed 3 (дасти → дати, е → бꙑти, противѫ → противити); 44 were not flagged by its checks, because their lemma is a real word, only not this one.
 - **Takeaway:** the weak point is the grouping step (shared first letters, plus seed attraction), not the lemma proposals alone. That is why the lexicon does not help Qwen as hints (entries 12 and 14).
+
+### 16 · 2026-12-18 · Qwen + seed + agent lemmas only
+
+- **Change from run 14 (one):** the agent lexicon's entries give only the lemma, without the part of speech and features (`--hint-fields lemma`); Lucy's block is unchanged. Run run-2026-12-18-11 (interrupted once when the laptop shut down, resumed; nothing lost).
+- **Result:** lemma 56.1%, strict 55.5%, UPOS 77.3%, FEATS 39.8%; 27.6 s per sentence.
+- **Against run 14 (full entries):** lemma +0.4 (95% CI −0.1 to +0.9), UPOS +1.3 (+0.5 to +2.1), FEATS +2.8 (+1.8 to +3.9): leaving out the agent's parts of speech and features removes the harm they did.
+- **Against Qwen + seed alone (run 9):** lemma +0.4 (−0.7 to +1.6), strict +1.0 (−0.2 to +2.1), UPOS −0.5 (−1.5 to +0.6), FEATS −0.7 (−1.7 to +0.3). No difference that the dev sample can show.
+- **Against Qwen few-shot (run 4):** lemma +9.7 (+8.1 to +11.4), UPOS +4.0, FEATS +8.6.
+- **Takeaway:** this is the best way to use the agent's lexicon for annotation: it no longer hurts anything, but it does not beat the seed alone either (entry 15 explains why). Proposed as the final annotation system for the test run, with the seed alone as the comparison.
 
 ## Test-set baselines (lemma, UPOS, FEATS; used once)
 
@@ -248,8 +258,22 @@ Score: for each content word with a meaning, the share of its dev verses (690 ve
 - **Result:** on the 157 words both runs gave a meaning that occur in dev, M2 − M1 = **+17.9 points** per word (95% bootstrap CI over words +12.8 to +23.5). Nouns 73.0%, verbs 46.3%, adverbs 56.5% (M2).
 - **Examples (M2):** не → не, бо → ибо, тъгда → тогда, рещи → говорить, сказать, градъ → город, пакъ → опять, снова. Without verses (M1) the model often answers in Old Church Slavonic spelling (не → "не, нѣ, нѣи"; бо → "бо, Їбо") or guesses (а → "всё, полностью").
 - **Errors that come from the lexicon, not this step:** г҃ла (a titlo form of глаголати, made a noun by the agent) → голова; нести (нѣстъ "is not", wrongly repaired by v2) → не. A meaning that no held-out verse agrees with is a sign of a bad entry.
+- **Data note (found 19 Dec):** 38 of the 173 `meaning_en` values in M2 are in Russian, not English (не → "отрицание", бо → "потому что"): Qwen ignored that part of the instruction. Only `meaning_ru` is scored and used as hints, so no result changes; English glosses quoted in the report must be checked.
 - **Caveat:** the dev references are the same Synodal translation as the training verses, so M2 partly learns the translator's word choices; that is what translation hints need, but it is not a dictionary check. Lucy's audit is the check by hand.
 - **Next:** the meanings as translation hints (M2-A9a), with and without verses.
+
+## Final test run (19–20 Dec; the second and last use of the test sets)
+
+Settings fixed beforehand (decision of 19 Dec). Each part is compared with its test baseline and with its dev result.
+
+### F1 · 2026-12-19 · Agent v2 lexicon alone on test (no model)
+
+- `agents/score_lexicon.py run-2026-12-17-01 --split test`: coverage 62.3% of the 4,675 test words (dev 64.0%). On the words found: lemma 71.7% (dev 73.2%), UPOS 80.4%, FEATS 49.5% (copying them: lemma 47.0%). All words, the others copied: lemma 49.5% (dev 50.9%), against 34.1% for copying every word.
+
+### F2 · 2026-12-19 · Meanings on test (no model)
+
+- `agents/score_meanings.py run-2026-12-17-03 --split test --compare run-2026-12-17-04`: on the 694 test verses, 155 words with a meaning occur. Agreement with the Russian translation: 63.3% per word, 61.8% per verse (dev 62.1% / 62.7%); nouns 74.1%, verbs 47.7%, adverbs 53.6%.
+- Against the meanings given without verses, on the 154 words both have: **+17.3 points** per word (95% CI +12.1 to +22.8; dev +17.9).
 
 ## Decisions
 
@@ -265,6 +289,9 @@ Score: for each content word with a meaning, the share of its dev verses (690 ve
 | 2026-12-15 | Gemini plan under the free quota (gemini-4-hydrogen: 5 requests per minute, 20 per day; failed "high demand" tries count too). The Flash models also allow 20 a day; Flash Lite (500 a day) is much weaker; Gemma 4 is an open model; DeepSeek's API has no free credit. So: keep Hydrogen, stop its dev runs (zero-shot at 160 sentences), check few-shot on 50 dev sentences, then the test baselines with 25 sentences (lemma) and 60 verses (translation) per request, about 64 requests. After 2 "high demand" tries the run stops and is resumed later | Weronika |
 | 2026-12-15 | Translation baselines: prompt tr-v2 (modern Russian, do not copy), thinking off, zero-shot and 5-shot on the 653 test verses. Thinking on: 154 s per verse, about 28 h for the test set, so not used (entries T1–T4) | Weronika |
 | 2026-12-18 | Gemini on the paid tier (prepaid credits, auto-reload off) to finish the test baselines: zero-shot completed (500 sentences), few-shot on a fixed 200-sentence part (`--limit 200`), translation zero-shot and 5-shot. No other Gemini runs are planned. The first €5 paid for 11 annotation and 23 translation requests and went €1.43 over: Gemini's thinking is billed but not counted in the token numbers the API returns (AI Studio: 1.47 M output tokens over 28 days, our logs 0.34 M) | Weronika |
+| 2026-12-19 | No agent v3. Lucy's audit (entry 15) shows the grouping step is the weak point; a grouping check would be judged by the same model and could gain at most about 1.5 lemma points (entry 16). Written up as future work, with the audit as evidence | Group |
+| 2026-12-19 | Plan B (knowledge graph) abandoned: results freeze on 23 Dec, and the time goes to the final test runs and the report | Group |
+| 2026-12-19 | Final test runs, fixed before running (the second and last use of the test sets). Annotation, final agent: Qwen3-8B, 5 examples, Lucy's sketch and the agent v2 lexicon's lemmas as hints (`--hint-fields lemma`, entry 16); comparison: the same without the agent's lexicon (sketch only, entry 9). Translation, final agent: 5 example pairs and the repair step, without meanings (T13, T15). Also scored on test, without a model: the v2 lexicon alone (`agents/score_lexicon.py --split test`) and the meanings (`agents/score_meanings.py --split test`) | Weronika |
 
 ## Adding an entry
 
