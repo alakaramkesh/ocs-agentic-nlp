@@ -23,7 +23,9 @@ TRACKED_ARTIFACTS = [
     "config.json",
     "scores.json",
     "lexicon_scores.json",
+    "lexicon_scores_test.json",
     "meaning_scores.json",
+    "meaning_scores_test.json",
 ]
 
 
@@ -58,6 +60,45 @@ def _load_json(path: Path) -> dict[str, Any]:
         return data if isinstance(data, dict) else {"value": data}
     except Exception as exc:
         return {"_error": str(exc)}
+
+
+# Normalize UD morphological features (dict or pipe-separated string) to a sorted set of pairs.
+def _parse_feats_items(feats: Any) -> set[tuple[str, str]]:
+    if feats is None:
+        return set()
+    if isinstance(feats, dict):
+        items: set[tuple[str, str]] = set()
+        for k, v in feats.items():
+            key = str(k).strip()
+            if not key or v is None:
+                continue
+            val = str(v).strip()
+            if not val or val == "_":
+                continue
+            items.add((key, val))
+        return items
+    text = str(feats).strip()
+    if not text or text == "_":
+        return set()
+    items = set()
+    for part in text.split("|"):
+        part = part.strip()
+        if not part or part == "_":
+            continue
+        if "=" in part:
+            k, v = part.split("=", 1)
+            items.add((k.strip(), v.strip()))
+        else:
+            items.add((part, ""))
+    return items
+
+
+# Format UD features consistently as "Key=Val|Key2=Val2" (or "_" when empty).
+def _format_feats(feats: Any) -> str:
+    items = sorted(_parse_feats_items(feats))
+    if not items:
+        return "_"
+    return "|".join(f"{k}={v}" if v else k for k, v in items)
 
 
 # Discover available run directories inside the results root folder, newest first.
@@ -171,7 +212,7 @@ def _render_interpretation_guide(view_key: str) -> None:
     guides = {
         "sentence_analysis": (
             "- **`word_#`, `lemma`, `upos`, `feats`:** Token-level order, predicted lemma, Universal POS tag, and morphological features for the selected sentence.\n"
-            "- **UD / gold join:** Toggle *Join UD forms & gold* when available to compare predictions against reference annotations (and preview real word forms in the dropdown).\n"
+            "- **UD / gold join:** Toggle *Join UD forms & gold* when available to compare predictions against reference annotations (both `feats` and `gold_feats` are normalized to `Key=Val|...`, and `diff` highlights mismatches).\n"
             "- **Missing columns:** Runs only expose fields present in their `predictions.jsonl` / `lexicon_predictions.jsonl` artifacts."
         ),
         "lexicon_endings_meanings": (
@@ -269,23 +310,72 @@ def _render_sentence_page(run_dir: Path, cfg: dict[str, Any]) -> None:
             gold_words = [g for g in gw if isinstance(g, dict)]
 
     if words_list:
+        has_gold_words = bool(gold_words)
+        only_diffs = False
+        if join_gold and has_gold_words:
+            only_diffs = st.checkbox("Show only rows with lemma / UPOS / FEATS differences", value=False)
+        elif join_gold:
+            st.caption("No gold words available for this sentence; diff comparison skipped.")
+
         total = max(len(words_list), len(gold_words))
         table_rows: list[dict[str, Any]] = []
+        lemma_matches = 0
+        upos_matches = 0
+        feats_matches = 0
+        compared_count = 0
+
         for word_idx in range(total):
             pred_item = words_list[word_idx] if word_idx < len(words_list) and isinstance(words_list[word_idx], dict) else {}
             gold_item = gold_words[word_idx] if word_idx < len(gold_words) else {}
 
+            pred_lemma = str(pred_item.get("lemma") or "")
+            pred_upos = str(pred_item.get("upos") or "")
+            pred_feats_fmt = _format_feats(pred_item.get("feats"))
+
+            gold_lemma = str(gold_item.get("lemma") or "")
+            gold_upos = str(gold_item.get("upos") or "")
+            gold_feats_fmt = _format_feats(gold_item.get("feats"))
+
+            diffs: list[str] = []
+            if join_gold and has_gold_words:
+                compared_count += 1
+                if pred_lemma == gold_lemma:
+                    lemma_matches += 1
+                else:
+                    diffs.append("lemma")
+                if pred_upos == gold_upos:
+                    upos_matches += 1
+                else:
+                    diffs.append("upos")
+                if _parse_feats_items(pred_item.get("feats")) == _parse_feats_items(gold_item.get("feats")):
+                    feats_matches += 1
+                else:
+                    diffs.append("feats")
+                if only_diffs and not diffs:
+                    continue
+
             row_out: dict[str, Any] = {"word_#": word_idx + 1}
             if join_gold:
                 row_out["gold_form"] = gold_item.get("form", "")
-            row_out["lemma"] = pred_item.get("lemma", "")
-            row_out["upos"] = pred_item.get("upos", "")
-            row_out["feats"] = pred_item.get("feats", "")
+            row_out["lemma"] = pred_lemma
+            row_out["upos"] = pred_upos
+            row_out["feats"] = pred_feats_fmt
             if join_gold:
-                row_out["gold_lemma"] = gold_item.get("lemma", "")
-                row_out["gold_upos"] = gold_item.get("upos", "")
-                row_out["gold_feats"] = gold_item.get("feats", "")
+                row_out["gold_lemma"] = gold_lemma
+                row_out["gold_upos"] = gold_upos
+                row_out["gold_feats"] = gold_feats_fmt
+                if not has_gold_words:
+                    row_out["diff"] = "—"
+                else:
+                    row_out["diff"] = ", ".join(diffs) if diffs else "✓"
             table_rows.append(row_out)
+
+        if join_gold and has_gold_words and compared_count:
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Lemma match", f"{lemma_matches}/{compared_count}")
+            m2.metric("UPOS match", f"{upos_matches}/{compared_count}")
+            m3.metric("FEATS match", f"{feats_matches}/{compared_count}")
+
         st.dataframe(table_rows, use_container_width=True)
     else:
         st.info("No `words` list found in this record; showing raw JSON.")
@@ -325,7 +415,7 @@ def _render_lexicon_and_endings_page(run_dir: Path) -> None:
                         "lemma_id": entry.get("lemma_id", ""),
                         "lemma": entry.get("lemma", ""),
                         "upos": entry.get("upos", ""),
-                        "feats": entry.get("feats", ""),
+                        "feats": _format_feats(entry.get("feats")),
                         "meaning_en": entry.get("meaning_en", ""),
                         "meaning_ru": entry.get("meaning_ru", ""),
                         "confidence": entry.get("confidence", ""),
@@ -535,7 +625,13 @@ def _render_extra_reports(run_dir: Path) -> None:
     report_path = run_dir / "report.txt"
     compare_files = sorted(run_dir.glob("compare_*.json"))
     score_extras = [
-        name for name in ("lexicon_scores.json", "meaning_scores.json")
+        name
+        for name in (
+            "lexicon_scores.json",
+            "lexicon_scores_test.json",
+            "meaning_scores.json",
+            "meaning_scores_test.json",
+        )
         if (run_dir / name).exists() and (run_dir / name).stat().st_size > 0
     ]
     if not report_path.exists() and not compare_files and not score_extras:
@@ -545,7 +641,7 @@ def _render_extra_reports(run_dir: Path) -> None:
         for name in score_extras:
             payload = _load_json(run_dir / name)
             st.markdown(f"**`{name}`**")
-            if name == "meaning_scores.json" and isinstance(payload, dict):
+            if "meaning_scores" in name and isinstance(payload, dict):
                 all_stats = payload.get("all") if isinstance(payload.get("all"), dict) else {}
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric("content_words", payload.get("content_words", "—"))
@@ -591,7 +687,12 @@ def main() -> None:
         scores = _load_json(run_dir / "scores.json")
         fallback_scores = {}
         if not scores:
-            for alt_name in ("lexicon_scores.json", "meaning_scores.json"):
+            for alt_name in (
+                "lexicon_scores.json",
+                "lexicon_scores_test.json",
+                "meaning_scores.json",
+                "meaning_scores_test.json",
+            ):
                 alt_data = _load_json(run_dir / alt_name)
                 if alt_data:
                     fallback_scores[alt_name] = alt_data

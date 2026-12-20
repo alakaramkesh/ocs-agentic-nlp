@@ -6,5 +6,6 @@ services:
     ports:
       - "8501:8501"
     volumes:
+      - ./data/raw/ud:/app/data/raw/ud:ro
       - ./results:/app/results:ro
     restart: unless-stopped
