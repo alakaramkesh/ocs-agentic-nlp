@@ -1,0 +1,17 @@
+                                 overall        biblical    non_biblical
+Sentences / words             500 / 4675      310 / 2384      190 / 2291
+Lemma (normalized)                55.33%          56.99%          53.60%
+Lemma (strict)                    54.09%          56.06%          52.03%
+UPOS                              78.65%          79.32%          77.96%
+FEATS, all correct                38.82%          40.27%          37.32%
+Per feature:
+  Case                            61.48%          63.88%          58.97%
+  Number                          78.70%          79.45%          77.91%
+  Gender                          73.37%          73.66%          73.07%
+  Person                          81.28%          82.13%          80.40%
+  Tense                           87.25%          87.84%          86.64%
+  Mood                            87.08%          88.59%          85.51%
+  Voice                           92.15%          93.25%          91.01%
+  VerbForm                        85.30%          87.75%          82.76%
+
+Checks: 0 sentences without a prediction (scored as wrong), 0 with the wrong number of words, 0 predictions outside the evaluation set, 1 gold lemmas left out (FIXME or '?').
