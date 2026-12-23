@@ -219,6 +219,44 @@ class Comparison(unittest.TestCase):
         self.assertEqual((same["chrF"]["difference"], same["chrF"]["ci95"]), (0.0, [0.0, 0.0]))
 
 
+class QualitativeSample(unittest.TestCase):
+    def setUp(self):
+        try:
+            import sacrebleu  # noqa: F401
+        except ImportError:
+            self.skipTest("sacrebleu not installed")
+
+    def test_fixed_sample_from_two_runs(self):
+        from evaluation import run_baseline as rb
+        from evaluation import translation_sample as ts
+        old = rb.RESULTS_DIR
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                rb.RESULTS_DIR = Path(tmp)
+                def write(run, rows):
+                    (Path(tmp) / run).mkdir()
+                    (Path(tmp) / run / "translations.jsonl").write_text(
+                        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+                base = [{"id": f"V{i}@M", "verse_id": f"V{i}", "source_manuscript": "M", "group": g, "cu": "и рече",
+                         "ref": "И сказал"} for i, g in enumerate(["gospels"] * 5 + ["psalms"] * 4)]
+                write("q", [dict(r, hyp_first="И рече", hyp="И сказал") for r in base])
+                write("g", [dict(r, hyp="И сказал") for r in base[:-1]])     # one verse missing: left out
+                known = lambda w: w in {"и", "сказал"}
+                rows, by_group = ts.build("q", "g", per_group=2, known=known)
+                again, _ = ts.build("q", "g", per_group=2, known=known)
+                self.assertEqual([r["verse_id"] for r in rows], [r["verse_id"] for r in again])
+                self.assertEqual([r["group"] for r in rows], ["gospels", "gospels", "psalms", "psalms"])
+                self.assertEqual(by_group["psalms"], ["V5@M", "V6@M", "V7@M"])
+                self.assertEqual((rows[0]["chrF Qwen after repair"], rows[0]["Not modern Russian (Qwen first)"]), (100.0, "рече"))
+                self.assertEqual(ts.main(["--qwen", "q", "--gemini", "g", "--per-group", "2", "--out", str(Path(tmp) / "out" / "s")]), 0)
+                self.assertTrue((Path(tmp) / "out" / "s.csv").exists())
+                self.assertEqual(json.loads((Path(tmp) / "out" / "s.json").read_text(encoding="utf-8"))["seed"], 42)
+                with self.assertRaises(SystemExit):
+                    ts.build("g", "q")                                        # no hyp_first: not a repair run
+        finally:
+            rb.RESULTS_DIR = old
+
+
 class Scoring(unittest.TestCase):
     def setUp(self):
         try:

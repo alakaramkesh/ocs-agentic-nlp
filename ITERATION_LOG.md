@@ -154,11 +154,13 @@ The fixed test sample (`evaluation/samples/test_500.txt`: 500 sentences, 4,675 w
 | run-2026-12-16-01 | Qwen3-8B, 5 few-shot examples | 48.4 | 46.3 | 75.9 | 31.2 | 47.5 / 49.3 | 42.3 |
 | run-2026-12-16-04 | Gemini 4 Hydrogen zero-shot, 25 sentences per request | **87.9** | **84.1** | **93.5** | **76.9** | 85.8 / 90.2 | 6.4 |
 | run-2026-12-18-06 | Gemini 4 Hydrogen, 5 few-shot examples, **200 of the 500 sentences** (`--limit 200`, spread over the sample) | 94.7 | 92.9 | 97.2 | 88.6 | 94.6 / 94.7 | 4.6 |
+| run-2026-12-23-01 | Gemini 4 Hydrogen, 5 few-shot examples, **all 500 sentences** (same settings and examples as run-2026-12-18-06) | 93.3 | 92.3 | 97.2 | 88.1 | 92.8 / 93.8 | 4.6 |
 
 - The examples add +11.8 lemma points (paired bootstrap 95% CI +10.3 to +13.2), +14.1 strict (+12.5 to +15.5), +12.0 UPOS (+10.5 to +13.4) and +13.8 FEATS (+12.1 to +15.6). The test scores are within 2 points of the dev ones (35.6 and 46.4), so the dev sample is a fair guide.
 - No failed sentences in either run. The few-shot run was slower than on dev (42.3 s per sentence against 25.4); it ran overnight.
 - **Gemini zero-shot** (all 500): +51.3 lemma over Qwen zero-shot (95% CI +49.7 to +53.1), UPOS +29.6 (+28.0 to +31.2), FEATS +59.6 (+57.8 to +61.4); +39.6 lemma over Qwen few-shot (+38.1 to +41.1). Run over three days: 200 sentences on the free tier (16–17 Dec, stopped by the daily quota and "high demand" errors), the rest on the paid tier (18 Dec).
 - **Gemini few-shot**, only 200 sentences (budget): on those 200, +6.4 lemma over Gemini zero-shot (+4.9 to +8.0), +10.9 FEATS (+9.0 to +13.2), and +46.8 lemma over Qwen few-shot (+44.5 to +49.3). Qwen few-shot scores 47.8 on these 200 against 48.4 on all 500, so the part is representative.
+- **Gemini few-shot, all 500 sentences** (run-2026-12-23-01, 23 Dec; comparisons with `evaluation/compare_runs.py`, paired bootstrap over sentences): lemma 93.3 (94.7 on the 200-sentence part, a different set and a re-run). Over Gemini zero-shot: lemma +5.3 (95% CI +4.6 to +6.1), strict +8.3 (+7.3 to +9.3), UPOS +3.7 (+3.1 to +4.4), FEATS +11.2 (+10.1 to +12.4). Over the final agent (run-2026-12-19-02): lemma +37.9 (+36.6 to +39.4), UPOS +18.6 (+17.3 to +19.7), FEATS +49.3 (+47.7 to +51.0). Over Qwen few-shot: lemma +44.9 (+43.6 to +46.5), UPOS +21.3 (+20.0 to +22.8), FEATS +57.0 (+55.6 to +58.6). The report's tables use this run.
 
 ## Translation (Old Church Slavonic → Russian)
 
@@ -275,6 +277,34 @@ Settings fixed beforehand (decision of 19 Dec). Each part is compared with its t
 - `agents/score_meanings.py run-2026-12-17-03 --split test --compare run-2026-12-17-04`: on the 694 test verses, 155 words with a meaning occur. Agreement with the Russian translation: 63.3% per word, 61.8% per verse (dev 62.1% / 62.7%); nouns 74.1%, verbs 47.7%, adverbs 53.6%.
 - Against the meanings given without verses, on the 154 words both have: **+17.3 points** per word (95% CI +12.1 to +22.8; dev +17.9).
 
+### F3 · 2026-12-19 · Final translation agent on test
+
+- Run run-2026-12-19-01: Qwen3-8B, prompt tr-v2, 5 example pairs, repair step (settings of T13), all 653 test verses.
+- **Result:** chrF 30.9, BLEU 5.9 (Gospels 32.1, Psalms 28.3), untranslated 34.0%. 420 of 653 first translations had words that are not modern Russian; 271 were rewritten; such words per verse 2.07 → 1.08.
+- **Against the Qwen 5-shot test baseline (T6):** chrF +0.9 (95% CI +0.7 to +1.1), BLEU +0.4 (+0.2 to +0.6), untranslated 44.3% → 34.0%. Dev showed +1.0: the gain of the repair step holds on test.
+- **Against Gemini 5-shot (T8):** Gemini is 29.5 chrF higher (+28.3 to +30.9).
+
+### F4 · 2026-12-20 · Final annotation agent on test, and the comparison without the agent
+
+| Run | Condition (all: Qwen3-8B, 5 examples, Lucy's sketch as hints) | Lemma (norm.) | Lemma (strict) | UPOS | FEATS all | Lemma biblical / non-biblical | s / sentence |
+|---|---|---|---|---|---|---|---|
+| run-2026-12-19-02 | **Final agent:** + agent v2 lexicon, lemmas only | 55.3 | 54.1 | 78.7 | 38.8 | 57.0 / 53.6 | 29.5 |
+| run-2026-12-19-03 | Comparison: sketch only | **56.1** | **54.6** | **79.5** | **39.7** | 57.7 / 54.4 | 27.7 |
+
+- **Final agent against sketch only:** lemma −0.8 (95% CI −1.8 to +0.3), strict −0.5 (−1.5 to +0.5), UPOS −0.9 (−1.6 to −0.2), FEATS −0.9 (−1.6 to −0.2). On dev the same comparison was +0.4 lemma (−0.7 to +1.6). On the 1,377 test words covered by the agent's own entries: lemma 43.8% with its hints, 46.1% without.
+- **Against Qwen few-shot on test (48.4%):** final agent +7.0 lemma (+5.9 to +8.3), sketch only +7.7 (+6.7 to +9.0). The gain over the baseline comes from Lucy's sketch; the agent's lexicon adds nothing and slightly lowers UPOS and FEATS, as the audit predicted (entry 15).
+- **Against Gemini zero-shot on test:** Gemini is 32.6 lemma points higher (+31.0 to +34.2).
+- Both runs share the settings and examples of run-2026-12-16-01; the test sample is now used twice, as planned, and closed.
+
+### Final results in one place (test)
+
+| Task | Baseline (Qwen, 5 examples) | Final agent | Human seed only | Gemini (5 examples) |
+|---|---|---|---|---|
+| Lemma | 48.4 | 55.3 | 56.1 | 93.3; 87.9 zero-shot |
+| Translation chrF | 30.0 | 30.9 | — | 60.4 |
+| Agent lexicon alone, lemma (all words / covered words) | — | 49.5 / 71.7 | — | — |
+| Meanings: agreement with the Russian translation, per word | — | 63.3 (+17.3 over meanings given without verses, 95% CI +12.1 to +22.8) | — | — |
+
 ## Decisions
 
 | Date | Decision | Who |
@@ -292,6 +322,7 @@ Settings fixed beforehand (decision of 19 Dec). Each part is compared with its t
 | 2026-12-19 | No agent v3. Lucy's audit (entry 15) shows the grouping step is the weak point; a grouping check would be judged by the same model and could gain at most about 1.5 lemma points (entry 16). Written up as future work, with the audit as evidence | Group |
 | 2026-12-19 | Plan B (knowledge graph) abandoned: results freeze on 23 Dec, and the time goes to the final test runs and the report | Group |
 | 2026-12-19 | Final test runs, fixed before running (the second and last use of the test sets). Annotation, final agent: Qwen3-8B, 5 examples, Lucy's sketch and the agent v2 lexicon's lemmas as hints (`--hint-fields lemma`, entry 16); comparison: the same without the agent's lexicon (sketch only, entry 9). Translation, final agent: 5 example pairs and the repair step, without meanings (T13, T15). Also scored on test, without a model: the v2 lexicon alone (`agents/score_lexicon.py --split test`) and the meanings (`agents/score_meanings.py --split test`) | Weronika |
+| 2026-12-23 | Gemini few-shot annotation run on all 500 test sentences (run-2026-12-23-01) to replace the 200-sentence part in the report's tables; same settings and examples. No system or decision depends on it; run-2026-12-18-06 stays in the log | Weronika |
 
 ## Adding an entry
 
