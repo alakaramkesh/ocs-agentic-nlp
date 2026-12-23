@@ -1,0 +1,47 @@
+{
+  "first": "run-2026-12-23-01",
+  "second": "run-2026-12-19-02",
+  "split": "test",
+  "sentences": 500,
+  "words": 4675,
+  "resamples": 1000,
+  "seed": 12345,
+  "metrics": {
+    "lemma_norm": {
+      "first": 0.9326,
+      "second": 0.5533,
+      "difference": 0.3793,
+      "ci95": [
+        0.3655,
+        0.3937
+      ]
+    },
+    "lemma_strict": {
+      "first": 0.9234,
+      "second": 0.5409,
+      "difference": 0.3825,
+      "ci95": [
+        0.3686,
+        0.3961
+      ]
+    },
+    "upos": {
+      "first": 0.972,
+      "second": 0.7865,
+      "difference": 0.1855,
+      "ci95": [
+        0.1732,
+        0.1971
+      ]
+    },
+    "feats_all": {
+      "first": 0.8815,
+      "second": 0.3882,
+      "difference": 0.4933,
+      "ci95": [
+        0.4774,
+        0.51
+      ]
+    }
+  }
+}
